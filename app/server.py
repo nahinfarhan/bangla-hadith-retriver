@@ -15,6 +15,7 @@ import os
 import sys
 from pathlib import Path
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -40,8 +41,32 @@ STATIC_DIR = _ROOT / "html_claude"
 _search_service = None   # set during startup
 _ready          = False
 
+# ── Lifespan (replaces deprecated on_event) ───────────────────────────────────
+
+@asynccontextmanager
+async def lifespan(app_: FastAPI):
+    # Startup
+    global _search_service, _ready
+    log.info("Starting up — loading models and indexes…")
+    try:
+        from search_service import SearchService
+        loop = asyncio.get_event_loop()
+        _search_service = await loop.run_in_executor(None, SearchService)
+        _ready = True
+        log.info("✅ Ready — all models loaded.")
+    except Exception as exc:
+        log.exception("Startup failed: %s", exc)
+    yield
+    # Shutdown
+    if _search_service is not None:
+        try:
+            _search_service.close()
+        except Exception:
+            pass
+
+
 # ── FastAPI app ───────────────────────────────────────────────────────────────
-app = FastAPI(title="IslamicAsk API", docs_url=None, redoc_url=None)
+app = FastAPI(title="IslamicAsk API", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 
 # ── Health check ──────────────────────────────────────────────────────────────
@@ -110,35 +135,6 @@ async def api_feedback(request: Request):
         log.exception("Feedback error")
         return JSONResponse({"error": "Failed to record feedback"}, status_code=500)
 
-
-# ── Startup ───────────────────────────────────────────────────────────────────
-
-@app.on_event("startup")
-async def startup():
-    global _search_service, _ready
-    log.info("Starting up — loading models and indexes…")
-    try:
-        # Import here so the import itself (which loads heavy libs) doesn't
-        # block the event loop — we run it in a thread executor.
-        from search_service import SearchService
-        loop = asyncio.get_event_loop()
-        _search_service = await loop.run_in_executor(None, SearchService)
-        _ready = True
-        log.info("✅ Ready — all models loaded.")
-    except Exception as exc:
-        log.exception("Startup failed: %s", exc)
-        # App stays in loading state; /healthz returns 503
-
-
-# ── Shutdown ──────────────────────────────────────────────────────────────────
-
-@app.on_event("shutdown")
-async def shutdown():
-    if _search_service is not None:
-        try:
-            _search_service.close()
-        except Exception:
-            pass
 
 
 # ── Static files (mounted last — API routes above take priority) ─────────────
