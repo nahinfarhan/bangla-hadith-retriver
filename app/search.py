@@ -1,6 +1,5 @@
 from typing import List, Dict, Any, Tuple
 import numpy as np
-from sklearn.metrics.pairwise import cosine_similarity
 
 class SearchEngine:
     def __init__(self, vector_store, embedding_model):
