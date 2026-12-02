@@ -1,12 +1,12 @@
 #!/bin/sh
 # entrypoint.sh
 # Builds the hadith vector database on the very first container start,
-# then launches Streamlit. On subsequent starts the sentinel file exists
-# so the build step is skipped entirely — no wasted time.
+# then launches the FastAPI server via uvicorn.
+# On subsequent starts the sentinel file exists, so the build is skipped.
 
 set -e
 
-echo "=== Hadith QA App ==="
+echo "=== IslamicAsk API ==="
 
 # Build DB only if not already done
 if [ ! -f "data/hadith_vectors/.build_complete" ]; then
@@ -16,9 +16,9 @@ else
     echo "✅ Hadith database already built — skipping rebuild."
 fi
 
-echo "🚀 Starting Streamlit …"
-exec streamlit run app/main.py \
-    --server.port=8501 \
-    --server.address=0.0.0.0 \
-    --server.headless=true \
-    --browser.gatherUsageStats=false
+echo "🚀 Starting uvicorn …"
+exec uvicorn app.server:app \
+    --host 0.0.0.0 \
+    --port 7860 \
+    --workers 1 \
+    --timeout-keep-alive 75

@@ -1,18 +1,17 @@
 version: '3.8'
 
 services:
-  vectorqa-app:
+  islamicask:
     build: .
     ports:
       - "7860:7860"
     volumes:
       # App source — live reload during development
       - ./app:/app/app
-      - ./.streamlit:/app/.streamlit
+      - ./html_claude:/app/html_claude
       # Hadith data (pre-built vector DB + JSON sources)
       - ./data/hadith_vectors:/app/data/hadith_vectors
       - ./data/vectors:/app/data/vectors
-      - ./data/uploaded_docs:/app/data/uploaded_docs
       - ./data/query_cache:/app/data/query_cache
       - ./data/feedback:/app/data/feedback
       # All hadith JSON files
@@ -37,8 +36,8 @@ services:
         required: false
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:7860/_stcore/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:7860/healthz"]
       interval: 30s
       timeout: 10s
-      retries: 3
-      start_period: 60s
+      retries: 5
+      start_period: 120s
