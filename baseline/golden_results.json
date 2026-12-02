@@ -1,0 +1,200 @@
+{
+  "warmup": {
+    "cache_key": "search1::1791835788::warmup",
+    "total": 20,
+    "top_10": [
+      {
+        "id": "Sunan_an_Nasai_1776",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1776",
+        "similarity": 70.08
+      },
+      {
+        "id": "Sunan_an_Nasai_1771",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1771",
+        "similarity": 68.44
+      },
+      {
+        "id": "Sunan_an_Nasai_1774",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1774",
+        "similarity": 68.16
+      },
+      {
+        "id": "Sunan_Ibn_Majah_1145",
+        "book": "Sunan_Ibn_Majah",
+        "hadith_id": "1145",
+        "similarity": 69.92
+      },
+      {
+        "id": "Sunan_an_Nasai_1760",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1760",
+        "similarity": 67.39
+      },
+      {
+        "id": "Sunan_an_Nasai_1777",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1777",
+        "similarity": 65.51
+      },
+      {
+        "id": "Sunan_an_Nasai_1707",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1707",
+        "similarity": 59.82
+      },
+      {
+        "id": "Sunan_Ibn_Majah_1152",
+        "book": "Sunan_Ibn_Majah",
+        "hadith_id": "1152",
+        "similarity": 66.25
+      },
+      {
+        "id": "Sunan_Ibn_Majah_1164",
+        "book": "Sunan_Ibn_Majah",
+        "hadith_id": "1164",
+        "similarity": 64.5
+      },
+      {
+        "id": "Sunan_an_Nasai_1773",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "1773",
+        "similarity": 61.25
+      }
+    ]
+  },
+  "জুমার দিনের ফজিলত": {
+    "cache_key": "search1::1791835788::জুমার দিনের ফজিলত",
+    "total": 20,
+    "top_10": [
+      {
+        "id": "Sahih_Muslim_1861",
+        "book": "Sahih_Muslim",
+        "hadith_id": "1861",
+        "similarity": 57.05
+      },
+      {
+        "id": "Sahih_Muslim_1862",
+        "book": "Sahih_Muslim",
+        "hadith_id": "1862",
+        "similarity": 58.4
+      },
+      {
+        "id": "Sahih_Bukhari_2349",
+        "book": "Sahih_Bukhari",
+        "hadith_id": "2349",
+        "similarity": 58.55
+      },
+      {
+        "id": "Sahih_Bukhari_910",
+        "book": "Sahih_Bukhari",
+        "hadith_id": "910",
+        "similarity": 54.01
+      },
+      {
+        "id": "Sahih_Muslim_1867",
+        "book": "Sahih_Muslim",
+        "hadith_id": "1867",
+        "similarity": 58.34
+      },
+      {
+        "id": "Jami_at_Tirmidhi_1367",
+        "book": "Jami_at_Tirmidhi",
+        "hadith_id": "1367",
+        "similarity": 62.1
+      },
+      {
+        "id": "Sahih_Muslim_1858",
+        "book": "Sahih_Muslim",
+        "hadith_id": "1858",
+        "similarity": 55.99
+      },
+      {
+        "id": "Sahih_Muslim_1872",
+        "book": "Sahih_Muslim",
+        "hadith_id": "1872",
+        "similarity": 50.62
+      },
+      {
+        "id": "Sunan_Abu_Dawud_347",
+        "book": "Sunan_Abu_Dawud",
+        "hadith_id": "347",
+        "similarity": 49.92
+      },
+      {
+        "id": "Jami_at_Tirmidhi_1368",
+        "book": "Jami_at_Tirmidhi",
+        "hadith_id": "1368",
+        "similarity": 58.3
+      }
+    ]
+  },
+  "রোজার ফজিলত": {
+    "cache_key": "search1::1791835788::রোজার ফজিলত",
+    "total": 20,
+    "top_10": [
+      {
+        "id": "Sahih_Bukhari_1904",
+        "book": "Sahih_Bukhari",
+        "hadith_id": "1904",
+        "similarity": 71.01
+      },
+      {
+        "id": "Jami_at_Tirmidhi_2216",
+        "book": "Jami_at_Tirmidhi",
+        "hadith_id": "2216",
+        "similarity": 66.0
+      },
+      {
+        "id": "Sahih_Muslim_2594",
+        "book": "Sahih_Muslim",
+        "hadith_id": "2594",
+        "similarity": 63.35
+      },
+      {
+        "id": "Sahih_Muslim_2599",
+        "book": "Sahih_Muslim",
+        "hadith_id": "2599",
+        "similarity": 61.94
+      },
+      {
+        "id": "Jami_at_Tirmidhi_2219",
+        "book": "Jami_at_Tirmidhi",
+        "hadith_id": "2219",
+        "similarity": 57.08
+      },
+      {
+        "id": "Sahih_Muslim_2596",
+        "book": "Sahih_Muslim",
+        "hadith_id": "2596",
+        "similarity": 63.52
+      },
+      {
+        "id": "Jami_at_Tirmidhi_2213",
+        "book": "Jami_at_Tirmidhi",
+        "hadith_id": "2213",
+        "similarity": 54.96
+      },
+      {
+        "id": "Sahih_Bukhari_1894",
+        "book": "Sahih_Bukhari",
+        "hadith_id": "1894",
+        "similarity": 62.72
+      },
+      {
+        "id": "Sunan_an_Nasai_2216",
+        "book": "Sunan_an_Nasai",
+        "hadith_id": "2216",
+        "similarity": 56.67
+      },
+      {
+        "id": "Jami_at_Tirmidhi_2212",
+        "book": "Jami_at_Tirmidhi",
+        "hadith_id": "2212",
+        "similarity": 56.9
+      }
+    ]
+  }
+}
