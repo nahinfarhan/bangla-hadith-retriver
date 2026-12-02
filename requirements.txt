@@ -1,15 +1,14 @@
-streamlit
-chromadb==0.4.24
-sentence-transformers==2.7.0
-huggingface-hub>=0.20.0
-pdfplumber
-tiktoken
-scikit-learn
-numpy>=1.21.0,<2.0
-transformers>=4.21.0,<5.0.0
-chroma-hnswlib==0.7.3
+# Development / local requirements (loose pins).
+# For the pinned Docker build see requirements-docker.txt.
 fastapi
 uvicorn
-pydantic
-pulsar-client
-opentelemetry-instrumentation-fastapi
+pydantic>=2.0
+chromadb>=1.5
+sentence-transformers>=2.7
+transformers>=4.21,<5
+huggingface-hub>=0.20
+torch
+rank-bm25
+numpy>=1.21
+google-cloud-aiplatform
+sentry-sdk

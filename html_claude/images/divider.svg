@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 40">
+  <!-- Strip of eight-pointed stars used as a divider between page sections.
+       The edges fade into the navy page background. -->
+  <defs>
+    <pattern id="stars" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="hsl(43, 72%, 52%)" stroke-width="0.8">
+        <!-- Outer octagon -->
+        <polygon points="20,4 26,8 32,8 36,14 36,26 32,32 26,32 20,36 14,32 8,32 4,26 4,14 8,8 14,8"/>
+        <!-- Lines through the middle -->
+        <line x1="20" y1="4" x2="20" y2="36"/>
+        <line x1="4" y1="20" x2="36" y2="20"/>
+        <line x1="8" y1="8" x2="32" y2="32"/>
+        <line x1="32" y1="8" x2="8" y2="32"/>
+        <!-- Centre diamond -->
+        <polygon points="20,14 26,20 20,26 14,20"/>
+      </g>
+    </pattern>
+    <linearGradient id="fade-edges" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="hsl(214.545, 55.932%, 11.569%)" stop-opacity="1"/>
+      <stop offset="15%" stop-color="hsl(214.545, 55.932%, 11.569%)" stop-opacity="0"/>
+      <stop offset="85%" stop-color="hsl(214.545, 55.932%, 11.569%)" stop-opacity="0"/>
+      <stop offset="100%" stop-color="hsl(214.545, 55.932%, 11.569%)" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="40" fill="url(#stars)"/>
+  <rect width="800" height="40" fill="url(#fade-edges)"/>
+</svg>
