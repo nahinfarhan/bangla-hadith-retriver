@@ -64,5 +64,6 @@ gemini_auth.json
 gcp-key.json
 *.json.key
 
-# Streamlit
-.streamlit/
+# Node
+node_modules/
+package-lock.json
