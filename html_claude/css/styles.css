@@ -1,0 +1,1925 @@
+/*
+ * styles.css — all the styling for the IslamicAsk website.
+ *
+ * How this file is organised:
+ *   1. Colours and fonts
+ *   2. Basic reset (removes the browser's default spacing)
+ *   3. Layout helpers
+ *   4. Icons
+ *   5. Header
+ *   6. Footer
+ *   7. Pieces shared by several pages
+ *   8. Home page
+ *   9. Browse page
+ *  10. About page
+ *  11. Search page
+ *  12. "Page not found" page
+ *
+ * Screen sizes used in the @media rules:
+ *   640px  = small tablets
+ *   768px  = tablets
+ *   1024px = laptops and desktops
+ *
+ * Icons are from Lucide (https://lucide.dev), ISC licence.
+ */
+
+/* ── 1. Colours and fonts ──────────────────────────────────────────────────
+ * Colours are written as "hue saturation lightness" so they can be used with
+ * a see-through amount, e.g. hsl(var(--gold) / 0.3) is gold at 30%.
+ */
+:root {
+  --navy: 214.545 55.932% 11.569%;     /* page background */
+  --text: 0 0% 96.078%;                /* main text colour (off-white) */
+  --white: 0 0% 100%;
+  --gold: 43 72% 52%;                  /* brand gold */
+  --gold-muted: 43 50% 40%;            /* darker gold */
+  --emerald: 158.936 78.333% 23.529%;  /* green */
+  --sapphire: 188.936 78.333% 23.529%; /* blue-green */
+  --burgundy: 338.936 78.333% 23.529%; /* deep red */
+
+  --font-body: "Inter", "Hind Siliguri", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: "Cormorant Garamond", "Noto Serif Bengali", Georgia, serif;
+
+  --content-width: 72rem;
+}
+
+/* ── 2. Basic reset ──────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-width: 0;
+  border-style: solid;
+}
+
+html {
+  line-height: 1.5;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: hsl(var(--navy));
+  color: hsl(var(--text));
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+svg {
+  display: block;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Anything with the "hidden" attribute is never shown. */
+[hidden] {
+  display: none !important;
+}
+
+/* ── 3. Layout helpers ───────────────────────────────────────────────────── */
+
+/* Full-width strip with side padding (header and footer). */
+.container {
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+@media (min-width: 1024px) {
+  .container {
+    padding: 0 2rem;
+  }
+}
+
+@media (min-width: 1400px) {
+  .container {
+    max-width: 1400px;
+  }
+}
+
+/* Centred column used by most page sections. */
+.content-width {
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+/* Text that only screen readers announce. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ── 4. Icons ────────────────────────────────────────────────────────────── */
+.icon {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── 5. Header ───────────────────────────────────────────────────────────── */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background-color: hsl(var(--navy));
+  transition: box-shadow 0.3s ease;
+}
+
+/* Added by site.js once the page has been scrolled. */
+.site-header.is-scrolled {
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+}
+
+.header-bar {
+  border-bottom: 1px solid hsl(var(--gold) / 0.25);
+}
+
+.header-row {
+  display: flex;
+  height: 4rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo-link {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.header-logo {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 2.5rem;
+  object-fit: contain;
+}
+
+/* Desktop menu: hidden on phones. */
+.main-nav {
+  display: none;
+  align-items: center;
+  gap: 2rem;
+}
+
+.nav-link {
+  position: relative;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.025em;
+  color: hsl(var(--text) / 0.85);
+  transition: color 0.15s ease;
+}
+
+.nav-link:hover,
+.nav-link.is-active {
+  color: hsl(var(--gold));
+}
+
+/* The gold line under a menu link. */
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.25rem;
+  width: 0;
+  height: 1px;
+  background-color: hsl(var(--gold));
+  transition: width 0.3s ease;
+}
+
+.nav-link:hover::after,
+.nav-link.is-active::after {
+  width: 100%;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-search-link {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  color: hsl(var(--gold));
+  transition: background-color 0.15s ease;
+}
+
+.header-search-link:hover {
+  background-color: hsl(var(--white) / 0.1);
+}
+
+.menu-toggle {
+  padding: 0.5rem;
+  border-radius: 0.375rem;
+  color: hsl(var(--gold));
+  transition: background-color 0.15s ease;
+}
+
+.menu-toggle:hover {
+  background-color: hsl(var(--white) / 0.1);
+}
+
+.menu-toggle span {
+  display: block;
+}
+
+/* Phone menu, opened by the ☰ button. */
+.mobile-menu {
+  padding: 1rem 0;
+  border-top: 1px solid hsl(var(--gold) / 0.25);
+}
+
+.mobile-menu nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.mobile-nav-link {
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: hsl(var(--text) / 0.85);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.mobile-nav-link:hover {
+  color: hsl(var(--gold));
+  background-color: hsl(var(--white) / 0.05);
+}
+
+.mobile-nav-link.is-active {
+  color: hsl(var(--gold));
+  background-color: hsl(var(--gold) / 0.1);
+}
+
+@media (min-width: 768px) {
+  .header-row {
+    height: 5rem;
+  }
+
+  .header-logo {
+    max-height: 3.5rem;
+  }
+
+  .main-nav,
+  .header-search-link {
+    display: flex;
+  }
+
+  .menu-toggle,
+  .mobile-menu {
+    display: none;
+  }
+}
+
+/* ── 6. Footer ───────────────────────────────────────────────────────────── */
+.site-footer {
+  margin-top: auto;
+  background-color: hsl(var(--navy));
+  border-top: 1px solid hsl(var(--gold) / 0.25);
+}
+
+/* Thin gold line that fades out at both ends. */
+.gold-line {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(to right, transparent, hsl(var(--gold)), transparent);
+  opacity: 0.6;
+}
+
+.footer-inner {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2.5rem;
+}
+
+.footer-logo-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+}
+
+.footer-logo {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 2.5rem;
+  object-fit: contain;
+}
+
+.footer-about {
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.65);
+}
+
+.footer-domain {
+  margin-top: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--gold-muted));
+}
+
+.footer-heading {
+  margin-bottom: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: hsl(var(--gold));
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.footer-links a {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--text) / 0.65);
+  transition: color 0.15s ease;
+}
+
+.footer-links a:hover,
+.legal-links a:hover {
+  color: hsl(var(--text));
+}
+
+.footer-bottom {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid hsl(var(--gold) / 0.15);
+}
+
+.footer-bottom p,
+.legal-links a {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.4);
+  transition: color 0.15s ease;
+}
+
+.legal-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .footer-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .footer-bottom {
+    flex-direction: row;
+  }
+}
+
+@media (min-width: 1024px) {
+  .footer-inner {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  .footer-grid {
+    gap: 4rem;
+  }
+}
+
+/* ── 7. Pieces shared by several pages ───────────────────────────────────── */
+
+/* A standard page section: navy background with space above and below. */
+.section {
+  padding: 4rem 1rem;
+  background-color: hsl(var(--navy));
+}
+
+.text-center {
+  text-align: center;
+}
+
+/* Small gold capital-letter label above a heading. */
+.eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: hsl(var(--gold));
+}
+
+/* Standard section heading (e.g. "Six Pillars of Islamic Literature"). */
+.section-title {
+  margin-bottom: 1rem;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+@media (min-width: 768px) {
+  .section-title {
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+  }
+}
+
+/* Geometric pattern laid over hero sections. */
+.pattern-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("../images/pattern.svg");
+  opacity: 0.18;
+}
+
+.pattern-overlay--soft {
+  opacity: 0.15;
+}
+
+/* Fades the bottom of a hero section into the navy background. */
+.bottom-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6rem;
+  background: linear-gradient(to top, hsl(var(--navy)), hsl(var(--navy) / 0));
+  pointer-events: none;
+}
+
+.bottom-fade--short {
+  height: 5rem;
+}
+
+/* Decorative divider between sections: gold line, pattern strip, gold line. */
+.divider {
+  width: 100%;
+  overflow: hidden;
+}
+
+.divider .gold-line {
+  opacity: 0.5;
+}
+
+.divider-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0;
+  background-color: hsl(var(--navy));
+}
+
+.divider-pattern {
+  width: 100%;
+  max-width: 56rem;
+  height: 2.5rem;
+  opacity: 0.6;
+}
+
+/* Gold text link, e.g. "Explore this work →". */
+.gold-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: hsl(var(--gold));
+  transition: color 0.15s ease;
+}
+
+.gold-link:hover {
+  color: hsl(var(--text));
+}
+
+.gold-link .move-on-hover {
+  transition: transform 0.15s ease;
+}
+
+.gold-link:hover .move-on-hover {
+  transform: translateX(0.25rem);
+}
+
+/* Gold outlined button that fills with gold on hover. */
+.button-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 2rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: hsl(var(--gold));
+  border: 2px solid hsl(var(--gold));
+  border-radius: 0.5rem;
+  transition: all 0.3s ease;
+}
+
+.button-outline:hover {
+  background-color: hsl(var(--gold));
+  color: hsl(var(--navy));
+}
+
+/* Solid gold button. */
+.button-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: hsl(var(--navy));
+  background-color: hsl(var(--gold));
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease;
+}
+
+.button-gold:hover {
+  background-color: hsl(var(--gold-muted));
+}
+
+/* Thin gold outlined button. */
+.button-thin {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: hsl(var(--gold));
+  border: 1px solid hsl(var(--gold) / 0.4);
+  border-radius: 0.5rem;
+  transition: border-color 0.15s ease;
+}
+
+.button-thin:hover {
+  border-color: hsl(var(--gold));
+}
+
+/* Coloured dots used next to tradition names. */
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.dot--emerald,
+.dot--teal {
+  background-color: hsl(var(--emerald));
+}
+
+.dot--sapphire,
+.dot--violet {
+  background-color: hsl(var(--sapphire));
+}
+
+.dot--burgundy {
+  background-color: hsl(var(--burgundy));
+}
+
+.dot--gold {
+  background-color: hsl(var(--gold));
+}
+
+/* Search box with a gold "Search" button (home page and search page). */
+.search-box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid hsl(var(--gold) / 0.3);
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.4), 0 8px 10px -6px rgb(0 0 0 / 0.4);
+}
+
+.search-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+  background-color: hsl(var(--navy));
+}
+
+.search-field .icon {
+  margin-right: 0.75rem;
+  color: hsl(var(--gold));
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--text));
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: hsl(var(--text) / 0.4);
+}
+
+.search-button {
+  flex-shrink: 0;
+  padding: 1rem 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: hsl(var(--navy));
+  background-color: hsl(var(--gold));
+  transition: background-color 0.15s ease;
+}
+
+.search-button:hover {
+  background-color: hsl(var(--gold-muted));
+}
+
+/* Fade-in animation.
+ * site.js adds the "js" class to <html>, so items only start hidden when
+ * JavaScript is running. site.js adds "is-visible" when an item scrolls into
+ * view, which fades it in and slides it up.
+ */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── 8. Home page ────────────────────────────────────────────────────────── */
+.hero {
+  position: relative;
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6rem 1rem;
+  overflow: hidden;
+  text-align: center;
+  background-color: hsl(var(--navy));
+}
+
+.photo-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.photo-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-photo {
+  opacity: 0.2;
+}
+
+.hero-photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    hsl(var(--navy) / 0.6),
+    hsl(var(--navy) / 0.4),
+    hsl(var(--navy) / 0.8)
+  );
+}
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.hero-content .eyebrow {
+  margin-bottom: 1rem;
+}
+
+.hero-title {
+  margin-bottom: 1.5rem;
+  font-size: 2.25rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.hero-subtitle {
+  max-width: 42rem;
+  margin: 0 auto 2.5rem;
+  font-size: 1rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.75);
+}
+
+.home-search {
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+@media (min-width: 768px) {
+  .hero-title {
+    font-size: 3.75rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-title {
+    font-size: 4.5rem;
+  }
+}
+
+/* Heading block above a group of cards. */
+.section-intro {
+  margin-bottom: 3.5rem;
+  text-align: center;
+}
+
+.section-intro .eyebrow {
+  margin-bottom: 0.75rem;
+}
+
+.section-subtitle {
+  max-width: 36rem;
+  margin: 0 auto;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.65);
+}
+
+/* The six tradition cards. */
+.category-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+/* Every second card sits a little lower, for a staggered look. */
+.category-offset {
+  margin-top: 1.5rem;
+}
+
+.category-card {
+  display: block;
+  padding: 1.5rem;
+  border: 1px solid;
+  border-radius: 0.75rem;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.category-card:hover {
+  transform: scale(1.02);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
+}
+
+.category-card--emerald  { background-color: hsl(var(--emerald) / 0.2);  border-color: hsl(var(--emerald) / 0.4); }
+.category-card--sapphire { background-color: hsl(var(--sapphire) / 0.2); border-color: hsl(var(--sapphire) / 0.4); }
+.category-card--burgundy { background-color: hsl(var(--burgundy) / 0.2); border-color: hsl(var(--burgundy) / 0.4); }
+.category-card--teal     { background-color: hsl(var(--emerald) / 0.15); border-color: hsl(var(--emerald) / 0.3); }
+.category-card--gold     { background-color: hsl(var(--gold) / 0.15);    border-color: hsl(var(--gold) / 0.35); }
+.category-card--violet   { background-color: hsl(var(--sapphire) / 0.15); border-color: hsl(var(--sapphire) / 0.3); }
+
+.category-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.category-card-top .dot {
+  margin-top: 0.375rem;
+}
+
+.category-card-top .icon {
+  color: hsl(var(--gold));
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.category-card:hover .category-card-top .icon {
+  opacity: 1;
+}
+
+.category-title {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: hsl(var(--gold));
+}
+
+/* Arabic names are shown in the heading font, in italics. */
+.arabic {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 300;
+}
+
+.category-arabic {
+  margin-bottom: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.5);
+}
+
+.category-description {
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.7);
+}
+
+@media (min-width: 768px) {
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .category-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Featured works: a photo next to a text panel. */
+.featured-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.featured-work {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  border: 1px solid hsl(var(--gold) / 0.2);
+  border-radius: 1rem;
+}
+
+.featured-photo {
+  position: relative;
+  height: 16rem;
+  min-height: 240px;
+}
+
+.featured-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.featured-photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent, hsl(var(--navy) / 0.6));
+}
+
+.featured-photo-shade--left {
+  background: linear-gradient(to left, transparent, hsl(var(--navy) / 0.6));
+}
+
+.featured-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.featured-text--emerald {
+  background-color: hsl(var(--emerald) / 0.1);
+  border-left: 1px solid hsl(var(--gold) / 0.15);
+}
+
+.featured-text--sapphire {
+  order: 2;
+  background-color: hsl(var(--sapphire) / 0.1);
+  border-right: 1px solid hsl(var(--gold) / 0.15);
+}
+
+.featured-photo--second {
+  order: 1;
+}
+
+.featured-text .eyebrow {
+  margin-bottom: 0.5rem;
+}
+
+.featured-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.featured-byline {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--gold-muted));
+}
+
+.featured-description {
+  margin-bottom: 1.5rem;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.7);
+}
+
+@media (min-width: 768px) {
+  .featured-work {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .featured-photo {
+    height: auto;
+  }
+
+  .featured-title {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+
+  .featured-text--sapphire {
+    order: 1;
+  }
+
+  .featured-photo--second {
+    order: 2;
+  }
+}
+
+/* Closing "Begin Your Research" section. */
+.cta {
+  position: relative;
+  padding: 4rem 1rem;
+  overflow: hidden;
+  background-color: hsl(var(--navy));
+}
+
+.cta-photo {
+  opacity: 0.1;
+}
+
+.cta-photo-shade {
+  position: absolute;
+  inset: 0;
+  background-color: hsl(var(--navy) / 0.7);
+}
+
+.cta-content {
+  position: relative;
+  z-index: 10;
+  max-width: 42rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.cta-icon {
+  display: inline-flex;
+  margin-bottom: 1.5rem;
+  color: hsl(var(--gold));
+}
+
+.cta-title {
+  margin-bottom: 1.5rem;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.cta-body {
+  margin-bottom: 2.5rem;
+  font-size: 1rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.7);
+}
+
+@media (min-width: 768px) {
+  .cta-title {
+    font-size: 3rem;
+    line-height: 1;
+  }
+}
+
+/* ── 9. Browse page ──────────────────────────────────────────────────────── */
+
+/* Smaller hero used at the top of the Browse and About pages. */
+.page-hero {
+  position: relative;
+  padding: 4rem 1rem;
+  overflow: hidden;
+  text-align: center;
+  background-color: hsl(var(--navy));
+}
+
+.page-hero-content {
+  position: relative;
+  z-index: 10;
+  max-width: 42rem;
+  margin: 0 auto;
+}
+
+.page-hero-content .eyebrow {
+  margin-bottom: 1rem;
+}
+
+.page-title {
+  margin-bottom: 1.25rem;
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.page-subtitle {
+  max-width: 36rem;
+  margin: 0 auto;
+  font-size: 1rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.65);
+}
+
+.page-subtitle--spaced {
+  margin-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+  .page-title {
+    font-size: 3rem;
+    line-height: 1;
+  }
+}
+
+/* One section per tradition. */
+.tradition {
+  padding: 4rem 1rem;
+  background-color: hsl(var(--navy));
+  /* Leaves room for the sticky header when jumping to #quran etc. */
+  scroll-margin-top: 5rem;
+}
+
+.tradition-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+.tradition-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.tradition-label .dot {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.tradition-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.tradition-arabic {
+  margin-bottom: 1.5rem;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  color: hsl(var(--text) / 0.4);
+}
+
+.tradition-description {
+  margin-bottom: 2rem;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.7);
+}
+
+.highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.highlight {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: hsl(var(--white));
+}
+
+.highlight--emerald  { background-color: hsl(var(--emerald) / 0.2); }
+.highlight--sapphire { background-color: hsl(var(--sapphire) / 0.2); }
+.highlight--burgundy { background-color: hsl(var(--burgundy) / 0.2); }
+.highlight--teal     { background-color: hsl(var(--emerald) / 0.15); }
+.highlight--gold     { background-color: hsl(var(--gold) / 0.15); color: hsl(var(--gold)); }
+.highlight--violet   { background-color: hsl(var(--sapphire) / 0.15); }
+
+/* "Notable Works" card. */
+.works-card {
+  padding: 1.5rem;
+  border: 1px solid;
+  border-radius: 1rem;
+}
+
+.works-card--emerald  { background-color: hsl(var(--emerald) / 0.1);   border-color: hsl(var(--emerald) / 0.3); }
+.works-card--sapphire { background-color: hsl(var(--sapphire) / 0.1);  border-color: hsl(var(--sapphire) / 0.3); }
+.works-card--burgundy { background-color: hsl(var(--burgundy) / 0.1);  border-color: hsl(var(--burgundy) / 0.3); }
+.works-card--teal     { background-color: hsl(var(--emerald) / 0.08);  border-color: hsl(var(--emerald) / 0.25); }
+.works-card--gold     { background-color: hsl(var(--gold) / 0.1);      border-color: hsl(var(--gold) / 0.3); }
+.works-card--violet   { background-color: hsl(var(--sapphire) / 0.08); border-color: hsl(var(--sapphire) / 0.25); }
+
+.works-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  color: hsl(var(--gold));
+}
+
+.works-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.work-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+}
+
+.work-row:not(:last-child) {
+  border-bottom: 1px solid hsl(var(--gold) / 0.1);
+}
+
+.work-row .icon {
+  color: hsl(var(--text) / 0.3);
+}
+
+.work-title {
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: hsl(var(--text));
+}
+
+.work-type {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.5);
+}
+
+.works-card-footer {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--gold) / 0.1);
+}
+
+.works-card-footer a {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--gold));
+  transition: color 0.15s ease;
+}
+
+.works-card-footer a:hover {
+  color: hsl(var(--text));
+}
+
+/* Faded gold line between two traditions. */
+.tradition-separator {
+  max-width: var(--content-width);
+  height: 1px;
+  margin: 4rem auto 0;
+  background: linear-gradient(to right, transparent, hsl(var(--gold) / 0.2), transparent);
+}
+
+/* Narrow centred block used by the closing sections. */
+.closing {
+  max-width: 36rem;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.closing-text {
+  margin-bottom: 2rem;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.65);
+}
+
+@media (min-width: 768px) {
+  .tradition-title {
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .tradition-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* Every second tradition puts the "Notable Works" card on the left. */
+  .tradition--flipped .works-column {
+    order: -1;
+  }
+}
+
+/* ── 10. About page ──────────────────────────────────────────────────────── */
+
+/* Gold dash + label, e.g. "—— OUR MISSION". */
+.dash-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.dash-label--tight {
+  margin-bottom: 1rem;
+}
+
+.dash-label::before {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background-color: hsl(var(--gold));
+}
+
+.measure {
+  max-width: 42rem;
+}
+
+.paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.paragraphs--large p {
+  font-size: 1rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.75);
+}
+
+.paragraphs--small p {
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.7);
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+.welcome-title {
+  font-size: 1.875rem;
+  line-height: 1.25;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.about-intro {
+  margin-bottom: 3rem;
+}
+
+.about-intro .section-title {
+  max-width: 36rem;
+  margin-bottom: 0;
+}
+
+.tradition-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.tradition-card {
+  padding: 1.5rem;
+  border: 1px solid;
+  border-radius: 1rem;
+  background-color: hsl(var(--white) / 0.03);
+}
+
+.tradition-card--emerald  { border-color: hsl(var(--emerald) / 0.25); }
+.tradition-card--sapphire { border-color: hsl(var(--sapphire) / 0.25); }
+.tradition-card--burgundy { border-color: hsl(var(--burgundy) / 0.25); }
+.tradition-card--teal     { border-color: hsl(var(--emerald) / 0.2); }
+.tradition-card--gold     { border-color: hsl(var(--gold) / 0.3); }
+.tradition-card--violet   { border-color: hsl(var(--sapphire) / 0.2); }
+
+.tradition-card-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.tradition-card-name .dot {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.tradition-card-title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: hsl(var(--text));
+}
+
+.tradition-card-arabic {
+  margin-bottom: 1rem;
+  padding-left: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--text) / 0.35);
+}
+
+.tradition-card-description {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.65);
+}
+
+.research-tip {
+  padding-top: 1rem;
+  border-top: 1px solid hsl(var(--gold) / 0.1);
+  font-size: 0.75rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.4);
+}
+
+.research-tip strong {
+  font-weight: 500;
+  color: hsl(var(--gold));
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2rem;
+}
+
+.step {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.step-number {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.875rem;
+  line-height: 1;
+  font-weight: 700;
+  color: hsl(var(--gold) / 0.25);
+}
+
+.step-title {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  color: hsl(var(--text));
+}
+
+.step-body {
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.6);
+}
+
+.about-closing-text {
+  color: hsl(var(--text) / 0.6);
+}
+
+.button-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .button-row {
+    flex-direction: row;
+  }
+}
+
+@media (min-width: 768px) {
+  .welcome-title {
+    font-size: 2.25rem;
+  }
+
+  .tradition-cards,
+  .steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .two-columns {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ── 11. Search page ─────────────────────────────────────────────────────── */
+.search-main {
+  min-height: 100vh;
+  background-color: hsl(var(--navy));
+}
+
+/* The search box stays at the top while you scroll the results. */
+.search-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background-color: hsl(var(--navy) / 0.95);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid hsl(var(--gold) / 0.15);
+}
+
+.search-bar-inner {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.search-box--compact {
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+}
+
+.search-box--compact .search-field {
+  padding: 0.75rem 1rem;
+}
+
+.search-box--compact .search-input::placeholder {
+  color: hsl(var(--text) / 0.35);
+}
+
+.search-box--compact .search-button {
+  padding: 0.75rem 1.25rem;
+}
+
+.clear-button {
+  margin-left: 0.5rem;
+  color: hsl(var(--text) / 0.4);
+  transition: color 0.15s ease;
+}
+
+.clear-button:hover {
+  color: hsl(var(--text));
+}
+
+/* Row of filter buttons (All, Quran, Hadith …). */
+.filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-bottom: 0.125rem;
+  overflow-x: auto;
+}
+
+.filter-chip {
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid hsl(var(--gold) / 0.2);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: hsl(var(--text) / 0.6);
+  transition: all 0.2s ease;
+}
+
+.filter-chip:hover {
+  border-color: hsl(var(--gold) / 0.5);
+  color: hsl(var(--text));
+}
+
+/* The selected filter. */
+.filter-chip.is-active {
+  background-color: hsl(var(--gold));
+  border-color: hsl(var(--gold));
+  color: hsl(var(--navy));
+}
+
+.results-area {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.result-count {
+  margin-bottom: 1.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.4);
+}
+
+/* search.js re-adds this class to fade the count in again. */
+.fade-in {
+  animation: fade-in 0.3s ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* One search result. */
+.result-card {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid hsl(var(--gold) / 0.1);
+  animation: card-in 0.35s ease-out both;
+}
+
+.result-card:last-child {
+  border-bottom: 0;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
+}
+
+.result-meta .icon {
+  color: hsl(var(--text) / 0.3);
+}
+
+.result-source {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.45);
+}
+
+.result-separator {
+  color: hsl(var(--text) / 0.2);
+}
+
+.result-era {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.4);
+}
+
+.result-title-link {
+  display: block;
+  margin-bottom: 0.5rem;
+  text-underline-offset: 2px;
+}
+
+.result-card:hover .result-title-link {
+  text-decoration: underline;
+}
+
+.result-title {
+  font-size: 1.125rem;
+  line-height: 1.375;
+  font-weight: 600;
+  color: hsl(var(--gold));
+}
+
+/* Highlighted search words. */
+mark {
+  padding: 0 0.125rem;
+  border-radius: 0.25rem;
+  background-color: hsl(var(--gold) / 0.3);
+  color: hsl(var(--text));
+}
+
+/* Shows at most three lines of the excerpt. */
+.result-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: hsl(var(--text) / 0.65);
+}
+
+.result-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Category badge. Quran colours are the default. */
+.result-category {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid hsl(var(--emerald) / 0.3);
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: hsl(var(--white));
+  background-color: hsl(var(--emerald) / 0.2);
+}
+
+.result-category[data-category="hadith"] { background-color: hsl(var(--sapphire) / 0.2);  border-color: hsl(var(--sapphire) / 0.3); }
+.result-category[data-category="tafsir"] { background-color: hsl(var(--burgundy) / 0.2);  border-color: hsl(var(--burgundy) / 0.3); }
+.result-category[data-category="fiqh"]   { background-color: hsl(var(--emerald) / 0.15);  border-color: hsl(var(--emerald) / 0.25); }
+.result-category[data-category="seerah"] { background-color: hsl(var(--gold) / 0.15);     border-color: hsl(var(--gold) / 0.3); color: hsl(var(--gold)); }
+.result-category[data-category="kalam"]  { background-color: hsl(var(--sapphire) / 0.15); border-color: hsl(var(--sapphire) / 0.25); }
+
+.result-author {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.4);
+}
+
+.result-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.35);
+  transition: color 0.15s ease;
+}
+
+.result-open-link:hover {
+  color: hsl(var(--gold));
+}
+
+/* ── Feedback buttons (thumbs up/down on each result card) ── */
+.result-feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: 0.5rem;
+  flex-shrink: 0;
+}
+
+.feedback-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid hsl(var(--text) / 0.12);
+  border-radius: 50%;
+  background: transparent;
+  color: hsl(var(--text) / 0.35);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  padding: 0;
+  line-height: 1;
+  font-size: 0.8rem;
+}
+
+.feedback-btn:hover {
+  border-color: hsl(var(--gold) / 0.5);
+  color: hsl(var(--gold));
+}
+
+.feedback-btn.is-voted-up {
+  border-color: hsl(var(--emerald));
+  color: hsl(var(--emerald));
+  background-color: hsl(var(--emerald) / 0.1);
+}
+
+.feedback-btn.is-voted-down {
+  border-color: hsl(var(--burgundy));
+  color: hsl(var(--burgundy));
+  background-color: hsl(var(--burgundy) / 0.1);
+}
+
+.feedback-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.no-results {
+  padding: 5rem 0;
+  text-align: center;
+}
+
+.no-results .icon {
+  margin: 0 auto 1rem;
+  color: hsl(var(--text) / 0.2);
+}
+
+.no-results-message {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: hsl(var(--text) / 0.5);
+}
+
+.no-results-message span {
+  color: hsl(var(--text) / 0.7);
+}
+
+.no-results-tip {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.35);
+}
+
+/* Bottom of the results list: "Loading more…" or "End of results". */
+.results-loader {
+  display: flex;
+  justify-content: center;
+  padding: 2rem 0;
+}
+
+.loading-more {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.4);
+  animation: fade-in 0.3s ease-out both;
+}
+
+.loading-more .icon {
+  color: hsl(var(--gold));
+}
+
+.end-of-results {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--text) / 0.25);
+}
+
+/* ── 12. "Page not found" page ───────────────────────────────────────────── */
+.not-found {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(to bottom right, hsl(var(--emerald)), hsl(var(--sapphire)));
+}
+
+.not-found-content {
+  width: 100%;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  text-align: center;
+  color: hsl(var(--white) / 0.9);
+}
+
+.not-found-code {
+  margin-bottom: 1rem;
+  font-size: 3.75rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.not-found-title {
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}
+
+.not-found-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.not-found-button {
+  padding: 0.75rem 2rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  color: hsl(var(--emerald));
+  background-color: hsl(var(--white));
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  transition: all 0.15s ease;
+}
+
+.not-found-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}

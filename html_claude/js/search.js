@@ -1,0 +1,336 @@
+/*
+ * search.js — Search page behaviour.
+ *
+ * Filter chips: hadith book selection (Bengali names), not traditions.
+ * Data source: GET /api/search?q=&limit=40  (never search-data.js)
+ *
+ * Flow:
+ *   query changes  → fetch new pool from API → re-filter → render
+ *   book chip click → re-filter existing pool → render  (no new fetch)
+ *   scroll to bottom → show next 4 from already-filtered list (no fetch)
+ */
+
+// ── Page elements ─────────────────────────────────────────────────────────────
+const searchForm     = document.getElementById('search-form');
+const searchInput    = document.getElementById('search-input');
+const clearButton    = document.getElementById('clear-search');
+const filterChips    = document.getElementById('filter-chips');
+const resultCount    = document.getElementById('result-count');
+const resultsList    = document.getElementById('results');
+const noResults      = document.getElementById('no-results');
+const noResultsQuery = document.getElementById('no-results-query');
+const resultsLoader  = document.getElementById('results-loader');
+const loadingMore    = document.getElementById('loading-more');
+const endOfResults   = document.getElementById('end-of-results');
+const cardTemplate   = document.getElementById('result-card-template');
+
+// ── Book filters (replaces tradition chips) ───────────────────────────────────
+// value matches the `book` field returned by /api/search results.
+const BOOK_FILTERS = [
+  { label: 'সব',                   value: 'all'               },
+  { label: 'সহীহ বুখারী',          value: 'Sahih_Bukhari'     },
+  { label: 'সহীহ মুসলিম',          value: 'Sahih_Muslim'      },
+  { label: 'জামে আত-তিরমিযী',      value: 'Jami_at_Tirmidhi' },
+  { label: 'সুনান আবু দাউদ',       value: 'Sunan_Abu_Dawud'   },
+  { label: 'সুনান ইবনে মাজাহ',     value: 'Sunan_Ibn_Majah'   },
+  { label: 'সুনান আন-নাসায়ী',      value: 'Sunan_an_Nasai'    },
+  { label: 'রিয়াদুস সালিহীন',      value: 'Riyadus_Saliheen'  },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const _start      = readSearchAddress(window.location.search);
+let currentQuery  = _start.query;
+let currentBook   = _start.category;   // reuse the ?category= param for book key
+let resultPool    = [];   // raw results from last API call (up to 40)
+let lastFetched   = null; // query that produced resultPool
+let matches       = [];   // resultPool filtered by currentBook
+let pagesShown    = 1;
+let isLoadingMore = false;
+let isFetching    = false;
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+searchInput.value = currentQuery;
+buildChips();
+startPage();
+
+async function startPage() {
+  await fetchAndRender(currentQuery, currentBook);
+  updateClearButton();
+  searchInput.focus();
+  watchScroll();
+}
+
+// ── Search box ────────────────────────────────────────────────────────────────
+searchForm.addEventListener('submit', function (e) {
+  e.preventDefault();
+  const q = searchInput.value.trim();
+  changeSearch(q, currentBook);
+});
+
+searchInput.addEventListener('input', updateClearButton);
+
+clearButton.addEventListener('click', function () {
+  searchInput.value = '';
+  updateClearButton();
+  changeSearch('', currentBook);
+  searchInput.focus();
+});
+
+function updateClearButton() {
+  clearButton.hidden = searchInput.value === '';
+}
+
+// ── Chips ─────────────────────────────────────────────────────────────────────
+function buildChips() {
+  BOOK_FILTERS.forEach(function (f) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'filter-chip';
+    btn.dataset.category = f.value;
+    btn.textContent = f.label;
+    btn.addEventListener('click', function () {
+      changeSearch(currentQuery, f.value);
+    });
+    filterChips.appendChild(btn);
+  });
+}
+
+function refreshChipState() {
+  filterChips.querySelectorAll('.filter-chip').forEach(function (btn) {
+    const active = btn.dataset.category === currentBook;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+// Update the count shown on each chip based on the current pool.
+function refreshChipCounts() {
+  // Count how many results belong to each book key.
+  const counts = {};
+  BOOK_FILTERS.forEach(function (f) { counts[f.value] = 0; });
+  resultPool.forEach(function (r) {
+    // Extract book key from result id: "Sahih_Bukhari_1" → "Sahih_Bukhari"
+    const bookKey = extractBook(r);
+    if (bookKey in counts) counts[bookKey]++;
+  });
+
+  BOOK_FILTERS.forEach(function (f) {
+    if (f.value === 'all') return;
+    const btn = filterChips.querySelector('[data-category="' + f.value + '"]');
+    if (btn) btn.textContent = f.label + ' (' + (counts[f.value] || 0) + ')';
+  });
+}
+
+// Pull the book key out of a result object.
+function extractBook(result) {
+  // The API sets result.id = "BookKey_number", e.g. "Sahih_Bukhari_1".
+  // Strip the trailing _number to recover the book key.
+  // Book keys themselves contain underscores, so we match against known keys.
+  for (const f of BOOK_FILTERS) {
+    if (f.value !== 'all' && result.id && result.id.startsWith(f.value + '_')) {
+      return f.value;
+    }
+  }
+  return '';
+}
+
+// ── API fetch ─────────────────────────────────────────────────────────────────
+async function fetchResults(query) {
+  if (!query.trim()) return [];
+  try {
+    const resp = await fetch('/api/search?' + new URLSearchParams({ q: query, limit: '40' }));
+    if (!resp.ok) return [];
+    return (await resp.json()).results || [];
+  } catch (_) {
+    return [];
+  }
+}
+
+// ── Main state machine ────────────────────────────────────────────────────────
+function changeSearch(query, book) {
+  if (query === currentQuery && book === currentBook) return;
+  currentQuery = query;
+  currentBook  = book;
+  (async () => { await fetchAndRender(query, book); })();
+}
+
+async function fetchAndRender(query, book) {
+  if (query !== lastFetched) {
+    if (isFetching) return;
+    isFetching = true;
+    resultsList.replaceChildren();
+    resultCount.textContent = '';
+    noResults.hidden = true;
+    endOfResults.hidden = true;
+    try {
+      resultPool = await fetchResults(query);
+    } finally {
+      isFetching = false;
+    }
+    lastFetched = query;
+  }
+  applyFilter();
+}
+
+function applyFilter() {
+  // Filter pool by selected book (or show all).
+  if (currentBook === 'all' || !currentBook) {
+    matches = resultPool.slice();
+  } else {
+    matches = resultPool.filter(function (r) {
+      return extractBook(r) === currentBook;
+    });
+  }
+
+  pagesShown = 1;
+  resultsList.replaceChildren();
+  renderPage();
+
+  refreshChipState();
+  refreshChipCounts();
+  renderCountLabel();
+
+  noResults.hidden = matches.length > 0;
+  noResultsQuery.textContent = '"' + currentQuery + '"';
+  document.title = buildPageTitle(currentQuery);
+  syncURL();
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+function renderPage() {
+  const upTo = Math.min(pagesShown * PAGE_SIZE, matches.length);
+  for (let i = resultsList.children.length; i < upTo; i++) {
+    resultsList.appendChild(makeCard(matches[i], i));
+  }
+  const done = resultsList.children.length >= matches.length;
+  endOfResults.hidden = !(done && matches.length > 0);
+}
+
+function makeCard(result, index) {
+  const card = cardTemplate.content.firstElementChild.cloneNode(true);
+
+  card.querySelector('.result-source').textContent = result.source;
+  card.querySelector('.result-era').textContent    = result.era;
+  highlight(card.querySelector('.result-title'),   result.title);
+  highlight(card.querySelector('.result-excerpt'), result.excerpt);
+  card.querySelector('.result-author').textContent = result.author;
+
+  const badge = card.querySelector('.result-category');
+  badge.textContent      = 'হাদীস';
+  badge.dataset.category = 'hadith';
+
+  card.querySelector('.result-title-link').setAttribute('href', resultLink(result));
+  const openLink = card.querySelector('.result-open-link');
+  openLink.setAttribute('href', resultLink(result));
+  openLink.setAttribute('aria-label', 'Open ' + result.title);
+
+  card.style.animationDelay = (index % PAGE_SIZE) * 0.06 + 's';
+  wireFeedback(card, result);
+  return card;
+}
+
+// ── Highlighting ──────────────────────────────────────────────────────────────
+function highlight(el, text) {
+  el.replaceChildren();
+  const q = currentQuery.trim();
+  if (!q) { el.appendChild(document.createTextNode(text)); return; }
+
+  // Build terms: full phrase + individual tokens ≥ 2 chars (longest first).
+  const terms = [q];
+  q.split(/\s+/).forEach(function (t) { if (t.length >= 2 && t !== q) terms.push(t); });
+  terms.sort(function (a, b) { return b.length - a.length; });
+
+  const escaped = terms.map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+  const pieces  = text.split(new RegExp('(' + escaped.join('|') + ')', 'gi'));
+
+  pieces.forEach(function (piece, i) {
+    if (!piece) return;
+    if (i % 2 === 1) {
+      const m = document.createElement('mark');
+      m.textContent = piece;
+      el.appendChild(m);
+    } else {
+      el.appendChild(document.createTextNode(piece));
+    }
+  });
+}
+
+// ── Count label ───────────────────────────────────────────────────────────────
+function renderCountLabel() {
+  let text;
+  const n = matches.length;
+  const bookLabel = BOOK_FILTERS.find(function (f) { return f.value === currentBook; });
+  const inBook    = bookLabel && bookLabel.value !== 'all' ? ' — ' + bookLabel.label : '';
+
+  if (currentQuery) {
+    text = n + (n === 1 ? ' ফলাফল' : ' ফলাফল') + ' "' + currentQuery + '" এর জন্য' + inBook;
+  } else if (currentBook && currentBook !== 'all') {
+    text = bookLabel.label + ' — ' + n + 'টি হাদীস';
+  } else {
+    text = n + 'টি হাদীস দেখানো হচ্ছে';
+  }
+
+  resultCount.textContent = text;
+  resultCount.classList.remove('fade-in');
+  void resultCount.offsetWidth;
+  resultCount.classList.add('fade-in');
+}
+
+// ── URL sync ──────────────────────────────────────────────────────────────────
+function syncURL() {
+  try {
+    const params = new URLSearchParams();
+    if (currentQuery)                           params.set('q',        currentQuery);
+    if (currentBook && currentBook !== 'all')   params.set('category', currentBook);
+    const qs = params.toString();
+    window.history.replaceState(null, '', 'search.html' + (qs ? '?' + qs : ''));
+  } catch (_) {}
+}
+
+// ── Infinite scroll ───────────────────────────────────────────────────────────
+function watchScroll() {
+  if (!('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver(function (entries) {
+    if (entries[0].isIntersecting) loadMore(observer);
+  }, { threshold: 0.1 });
+  observer.observe(resultsLoader);
+}
+
+function loadMore(observer) {
+  if (resultsList.children.length >= matches.length || isLoadingMore) return;
+  isLoadingMore = true;
+  loadingMore.hidden = false;
+  setTimeout(function () {
+    pagesShown++;
+    renderPage();
+    isLoadingMore = false;
+    loadingMore.hidden = true;
+    observer.unobserve(resultsLoader);
+    observer.observe(resultsLoader);
+  }, 700);
+}
+
+// ── Feedback (👍 / 👎) ────────────────────────────────────────────────────────
+function wireFeedback(card, result) {
+  const up   = card.querySelector('.feedback-up');
+  const down = card.querySelector('.feedback-down');
+  if (!up || !down) return;
+
+  function vote(v) {
+    up.disabled = down.disabled = true;
+    (v === 'up' ? up : down).classList.add(v === 'up' ? 'is-voted-up' : 'is-voted-down');
+    fetch('/api/feedback', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        hadith_id: result.id,
+        book:      extractBook(result),
+        query:     currentQuery,
+        vote:      v,
+      }),
+    }).catch(function () {});
+  }
+
+  up.addEventListener('click',   function () { vote('up');   });
+  down.addEventListener('click', function () { vote('down'); });
+}

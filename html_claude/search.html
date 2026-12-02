@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Security: the browser may only load files from this site, Google Fonts and the photo host. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://img1.wsimg.com; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://img1.wsimg.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="same-origin">
   <!-- js/search.js changes this title to match the search -->
   <title>Search Islamic Literature — IslamicAsk</title>
   <link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600&family=Hind+Siliguri:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/site.js" defer></script>
 </head>
@@ -123,6 +123,10 @@
         <div class="result-footer">
           <span class="result-category"></span>
           <span class="result-author"></span>
+          <div class="result-feedback" aria-label="Was this result helpful?">
+            <button class="feedback-btn feedback-up" type="button" aria-label="Helpful" title="Helpful">👍</button>
+            <button class="feedback-btn feedback-down" type="button" aria-label="Not helpful" title="Not helpful">👎</button>
+          </div>
           <a class="result-open-link">
             Open
             <svg class="icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
@@ -175,9 +179,8 @@
     </div>
   </footer>
 
-  <!-- Search page scripts. The order matters: data, then helpers, then the page code. -->
-  <script src="js/search-data.js"></script>
-  <script src="js/search-logic.js"></script>
-  <script src="js/search.js"></script>
+  <!-- Search page scripts. search-data.js removed — data now comes from /api/search -->
+  <script src="js/search-logic.js" defer></script>
+  <script src="js/search.js" defer></script>
 </body>
 </html>
