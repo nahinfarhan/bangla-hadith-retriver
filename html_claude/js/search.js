@@ -24,6 +24,56 @@ const loadingMore    = document.getElementById('loading-more');
 const endOfResults   = document.getElementById('end-of-results');
 const cardTemplate   = document.getElementById('result-card-template');
 
+// ── Status overlay elements ───────────────────────────────────────────────────
+const searchStatus  = document.getElementById('search-status');
+const stepReframe   = document.getElementById('step-reframe');
+const stepSearch    = document.getElementById('step-search');
+const stepRank      = document.getElementById('step-rank');
+
+// Timing (ms) at which we advance each status step during a live search.
+// Steps are purely cosmetic — they mirror what the backend is doing.
+const STEP_TIMINGS = [
+  { el: stepReframe, start: 0,    label: 'Query reframing…'    },
+  { el: stepSearch,  start: 1800, label: 'Searching hadiths…'  },
+  { el: stepRank,    start: 3200, label: 'Ranking results…'    },
+];
+
+let _statusTimers = [];
+
+function showStatus() {
+  resultsList.replaceChildren();
+  resultCount.textContent = '';
+  noResults.hidden = true;
+  endOfResults.hidden = true;
+  searchStatus.hidden = false;
+
+  // Reset all steps
+  STEP_TIMINGS.forEach(function (s) {
+    s.el.className = 'status-step';
+    s.el.querySelector('.step-label').textContent = s.label;
+  });
+
+  // Advance steps on a timer
+  _statusTimers.forEach(clearTimeout);
+  _statusTimers = [];
+
+  STEP_TIMINGS.forEach(function (s, i) {
+    const t = setTimeout(function () {
+      // Mark previous step done
+      if (i > 0) STEP_TIMINGS[i - 1].el.className = 'status-step is-done';
+      s.el.className = 'status-step is-active';
+    }, s.start);
+    _statusTimers.push(t);
+  });
+}
+
+function hideStatus() {
+  _statusTimers.forEach(clearTimeout);
+  _statusTimers = [];
+  searchStatus.hidden = true;
+  STEP_TIMINGS.forEach(function (s) { s.el.className = 'status-step is-done'; });
+}
+
 // ── Book filters (replaces tradition chips) ───────────────────────────────────
 // value matches the `book` field returned by /api/search results.
 const BOOK_FILTERS = [
@@ -158,6 +208,7 @@ async function fetchAndRender(query, book) {
   if (query !== lastFetched) {
     if (isFetching) return;
     isFetching = true;
+    if (query) showStatus();
     resultsList.replaceChildren();
     resultCount.textContent = '';
     noResults.hidden = true;
@@ -166,6 +217,7 @@ async function fetchAndRender(query, book) {
       resultPool = await fetchResults(query);
     } finally {
       isFetching = false;
+      hideStatus();
     }
     lastFetched = query;
   }

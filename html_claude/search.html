@@ -60,6 +60,28 @@
   <main class="search-main">
     <h1 class="sr-only">Search Islamic Literature — IslamicAsk</h1>
 
+    <!-- ═════════════════════════ SEARCH STATUS OVERLAY ═════════════════════════
+         Shown while a search is in-flight. Hidden once results arrive. -->
+    <div id="search-status" class="search-status" hidden aria-live="polite">
+      <div class="search-status-inner">
+        <img src="images/pattern.svg" class="search-status-spinner" alt="" aria-hidden="true">
+        <ul class="search-status-steps" id="search-status-steps">
+          <li class="status-step" id="step-reframe">
+            <span class="step-dot"></span>
+            <span class="step-label">Query reframing</span>
+          </li>
+          <li class="status-step" id="step-search">
+            <span class="step-dot"></span>
+            <span class="step-label">Searching hadiths</span>
+          </li>
+          <li class="status-step" id="step-rank">
+            <span class="step-dot"></span>
+            <span class="step-label">Ranking results</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
     <!-- ═════════════════════════ SEARCH BOX AND FILTERS ═════════════════════════
          Stays at the top of the screen while the results scroll. -->
     <div class="search-bar">

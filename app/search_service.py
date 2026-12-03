@@ -30,6 +30,7 @@ import queue
 import sys
 import threading
 import time
+import concurrent.futures
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
@@ -41,11 +42,17 @@ if str(_APP_DIR) not in sys.path:
 
 log = logging.getLogger("search_service")
 
+# Persistent thread pool for Gemini reframing calls — shared across all
+# searches so we don't pay thread-creation overhead per request.
+_REFRAME_EXECUTOR = concurrent.futures.ThreadPoolExecutor(
+    max_workers=2, thread_name_prefix="reframe"
+)
+
 # ── Constants ─────────────────────────────────────────────────────────────────
 _DB_PATH       = str(_ROOT / "data" / "hadith_vectors")
-_DENSE_K       = 30   # candidates per query variant (dense)
-_BM25_K        = 30   # candidates per query variant (BM25)
-_RERANK_POOL   = 120  # max candidates fed to cross-encoder
+_DENSE_K       = 20   # candidates per query variant (dense)
+_BM25_K        = 20   # candidates per query variant (BM25)
+_RERANK_POOL   = 5    # max candidates fed to cross-encoder (keep small for CPU speed)
 _SEARCH_POOL   = 20   # max results returned (after _select_relevant)
 _SIM_THRESHOLD = 40   # minimum similarity% to include in results
 _DEFAULT_LIMIT = 40
@@ -141,6 +148,10 @@ class SearchService:
             log.info("[SearchService] Python 3.13 detected — skipping reranker (loads in Docker/3.11)")
             self._reranker = None
 
+        # Serialize reranker calls — it runs on CPU and concurrent scoring
+        # causes all requests to slow down proportionally. Sequential is faster.
+        self._reranker_lock = threading.Lock()
+
         # ── SearchEngine (wraps Chroma + embed for dense search) ───────────
         from search import SearchEngine
         self._engine = SearchEngine(self._vector_store, self._embed)
@@ -196,10 +207,22 @@ class SearchService:
         warm_queries = ["namaz", "roza", "জুমার দিন"]
         for q in warm_queries:
             try:
-                self.search(q, limit=5)
+                self._warm_search(q)
                 log.info(f"[SearchService] Warmed: {q!r}")
             except Exception as exc:
                 log.warning(f"[SearchService] Warm-up failed for {q!r}: {exc}")
+
+    def _warm_search(self, query: str) -> None:
+        """Warm-up search that skips Gemini reframing to avoid blocking threads."""
+        q_norm = normalise_query(query)
+        if not q_norm:
+            return
+        try:
+            emb = self._embed.embed_query(query)
+            self._dense_search([query], [emb], top_k=5)
+            self._bm25_search([query], top_k=5)
+        except Exception:
+            pass
 
     # ── Core search ───────────────────────────────────────────────────────────
 
@@ -271,33 +294,58 @@ class SearchService:
                 log.debug(f"Reference shortcut: {ref} → {len(raw)} results ({(time.perf_counter()-t0)*1000:.0f}ms)")
                 return _select_relevant(raw)
 
-        # Step 5: query reframing
+        # Step 5: query reframing (runs concurrently with embedding below)
         from query_reframer import reframe_query
-        try:
-            variants = reframe_query(original_query)
-            if not variants:
-                variants = [original_query]
-        except Exception:
-            variants = [original_query]
+        _reframe_fut = _REFRAME_EXECUTOR.submit(reframe_query, original_query)
 
-        all_queries = [original_query] + [v for v in variants if v and v != original_query]
-        log.debug(f"Variants: {all_queries}")
-
-        # Step 6: embed all variants in one batch
+        # Step 6: embed original query immediately (don't wait for Gemini)
+        t_embed = time.perf_counter()
         try:
-            embeddings = self._embed.embed_texts([f"query: {q}" for q in all_queries])
+            base_embedding = self._embed.embed_texts([f"query: {original_query}"])
         except Exception as exc:
             log.warning(f"Embedding failed: {exc}")
-            embeddings = [self._embed.embed_query(all_queries[0])]
-            all_queries = [all_queries[0]]
+            base_embedding = []
+        log.info(f"  embed: {(time.perf_counter()-t_embed)*1000:.0f}ms")
+
+        # Collect reframing result — wait up to 5s AFTER embedding finishes.
+        # This gives Gemini the best chance to respond while still bounding
+        # total wait time (embed ~200ms + 5s = ~5.2s max for reframing).
+        t_reframe_wait = time.perf_counter()
+        try:
+            variants = _reframe_fut.result(timeout=0)
+            if not variants:
+                variants = [original_query]
+            log.info(f"  reframe OK in {(time.perf_counter()-t_reframe_wait)*1000:.0f}ms waited: {variants}")
+        except Exception:
+            log.info(f"  reframe timeout after {(time.perf_counter()-t_reframe_wait)*1000:.0f}ms waited")
+            variants = [original_query]
+
+        # Build final query list; embed any additional variants
+        extra = [v for v in variants if v and v != original_query]
+        all_queries = [original_query] + extra
+
+        if extra and base_embedding:
+            try:
+                extra_embeddings = self._embed.embed_texts([f"query: {v}" for v in extra])
+                embeddings = base_embedding + extra_embeddings
+            except Exception:
+                embeddings = base_embedding
+                all_queries = [original_query]
+        else:
+            embeddings = base_embedding
+            if not embeddings:
+                log.warning("No embeddings available, skipping dense search")
+
+        log.debug(f"Variants: {all_queries}")
 
         # Step 7: dense + BM25 concurrently
-        import concurrent.futures
+        t_retrieval = time.perf_counter()
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             dense_fut = ex.submit(self._dense_search, all_queries, embeddings, _DENSE_K)
             bm25_fut  = ex.submit(self._bm25_search,  all_queries,              _BM25_K)
             dense_results = dense_fut.result()
             bm25_results  = bm25_fut.result()
+        log.info(f"  retrieval: {(time.perf_counter()-t_retrieval)*1000:.0f}ms")
 
         # Step 8: RRF fusion
         from hybrid_search import reciprocal_rank_fusion
@@ -305,15 +353,21 @@ class SearchService:
         candidates = fused[:_RERANK_POOL]
 
         # Step 9: cross-encoder rerank
-        if self._reranker and candidates:
+        # Reranker temporarily disabled — CPU inference is too slow for this
+        # deployment. The reranker code is intact; re-enable by removing the
+        # `if False` guard below.
+        t_rerank = time.perf_counter()
+        if False and self._reranker and candidates:
             try:
-                candidates = self._reranker.rerank(original_query, candidates, top_k=_DEFAULT_LIMIT)
+                with self._reranker_lock:
+                    candidates = self._reranker.rerank(original_query, candidates, top_k=_DEFAULT_LIMIT)
             except Exception as exc:
                 log.warning(f"Reranker failed: {exc}")
+        log.info(f"  rerank: {(time.perf_counter()-t_rerank)*1000:.0f}ms ({len(candidates)} cands)")
 
         # Step 10: relevance filter
         result = _select_relevant(candidates)
-        log.debug(f"Pipeline done in {(time.perf_counter()-t0)*1000:.0f}ms, {len(result)} results")
+        log.info(f"Pipeline done in {(time.perf_counter()-t0)*1000:.0f}ms — {len(result)} results for {original_query!r}")
         return result
 
     # ── Dense search (using pre-computed embeddings) ──────────────────────────

@@ -1531,6 +1531,63 @@ button {
   background-color: hsl(var(--navy));
 }
 
+/* ── Search status overlay ───────────────────────────────────────────────── */
+.search-status {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem 1rem;
+}
+.search-status-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+.search-status-spinner {
+  width: 56px;
+  height: 56px;
+  opacity: 0.85;
+  animation: spin 2.4s linear infinite;
+  filter: drop-shadow(0 0 6px hsl(var(--gold) / 0.4));
+}
+.search-status-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.status-step {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: hsl(var(--text) / 0.35);
+  transition: color 0.25s ease;
+}
+.status-step.is-active {
+  color: hsl(var(--gold));
+}
+.status-step.is-done {
+  color: hsl(var(--text) / 0.55);
+}
+.step-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+  transition: background 0.25s ease;
+}
+.status-step.is-active .step-dot {
+  animation: pulse-dot 0.9s ease-in-out infinite alternate;
+}
+@keyframes pulse-dot {
+  from { opacity: 1; transform: scale(1);   }
+  to   { opacity: 0.4; transform: scale(0.7); }
+}
+
 /* The search box stays at the top while you scroll the results. */
 .search-bar {
   position: sticky;
