@@ -1015,12 +1015,10 @@ button {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .featured-photo {
-    height: auto;
-    max-height: 420px;
-  }
 
-  .featured-photo--portrait {
+  .featured-photo {
+    aspect-ratio: 3 / 2;
+    height: auto;
     max-height: none;
   }
 
@@ -1046,9 +1044,6 @@ button {
   background-color: hsl(var(--navy));
 }
 
-.featured-photo--portrait img {
-  object-position: center top;
-}
 .cta-photo {
   opacity: 0.15;
   object-position: center center;
