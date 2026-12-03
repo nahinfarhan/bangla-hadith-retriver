@@ -751,7 +751,8 @@ button {
 }
 
 .hero-photo {
-  opacity: 0.2;
+  opacity: 0.35;
+  object-position: center top;
 }
 
 .hero-photo-shade {
@@ -1016,6 +1017,11 @@ button {
 
   .featured-photo {
     height: auto;
+    max-height: 420px;
+  }
+
+  .featured-photo--portrait {
+    max-height: none;
   }
 
   .featured-title {
@@ -1040,8 +1046,12 @@ button {
   background-color: hsl(var(--navy));
 }
 
+.featured-photo--portrait img {
+  object-position: center top;
+}
 .cta-photo {
-  opacity: 0.1;
+  opacity: 0.15;
+  object-position: center center;
 }
 
 .cta-photo-shade {
