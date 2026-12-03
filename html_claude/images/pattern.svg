@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+  <!-- One tile of the geometric pattern shown behind the hero sections.
+       The tile repeats across the section; css/styles.css sets how faint it is. -->
+  <g fill="none" stroke="#D4AF37" stroke-width="0.6">
+    <polygon points="30,6 38,12 48,12 54,22 54,38 48,48 38,48 30,54 22,48 12,48 6,38 6,22 12,12 22,12"/>
+    <line x1="30" y1="6" x2="30" y2="54"/>
+    <line x1="6" y1="30" x2="54" y2="30"/>
+    <line x1="12" y1="12" x2="48" y2="48"/>
+    <line x1="48" y1="12" x2="12" y2="48"/>
+    <polygon points="30,20 38,30 30,40 22,30"/>
+  </g>
+</svg>

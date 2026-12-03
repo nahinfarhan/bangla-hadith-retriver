@@ -1,0 +1,58 @@
+{
+  "categories": [
+    {
+      "id": "quran",
+      "title": "Quran",
+      "eyebrow": "",
+      "subtitle": "",
+      "descriptions": [],
+      "highlights": [],
+      "notableWorks": []
+    },
+    {
+      "id": "hadith",
+      "title": "Hadith",
+      "eyebrow": "",
+      "subtitle": "",
+      "descriptions": [],
+      "highlights": [],
+      "notableWorks": []
+    },
+    {
+      "id": "tafsir",
+      "title": "Tafsir",
+      "eyebrow": "",
+      "subtitle": "",
+      "descriptions": [],
+      "highlights": [],
+      "notableWorks": []
+    },
+    {
+      "id": "fiqh",
+      "title": "Fiqh",
+      "eyebrow": "",
+      "subtitle": "",
+      "descriptions": [],
+      "highlights": [],
+      "notableWorks": []
+    },
+    {
+      "id": "seerah",
+      "title": "Seerah",
+      "eyebrow": "",
+      "subtitle": "",
+      "descriptions": [],
+      "highlights": [],
+      "notableWorks": []
+    },
+    {
+      "id": "kalam",
+      "title": "Kalam",
+      "eyebrow": "",
+      "subtitle": "",
+      "descriptions": [],
+      "highlights": [],
+      "notableWorks": []
+    }
+  ]
+}

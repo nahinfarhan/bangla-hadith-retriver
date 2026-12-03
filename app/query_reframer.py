@@ -90,17 +90,15 @@ def reframe_query(query: str, extra_keys_raw: str = "") -> List[str]:
         prompt = _build_prompt(query)
         raw, _ = call_gemini(
             prompt,
-            # Gemini 2.5 Flash spends output tokens on internal "thinking"
-            # before the JSON. 256 truncated the reply mid-JSON, so reframing
-            # silently fell back to the raw query on every search.
-            max_tokens=2048,
+            max_tokens=4096,
             temperature=0.2,
+            timeout=5.0,  # wait max 5s for Gemini, then fall back to original query
         )
         patterns = _parse_patterns(raw)
         if patterns:
             return patterns
     except Exception:
-        pass  # any failure → graceful fallback
+        pass  # timeout or any other failure → graceful fallback
 
     return [query]
 

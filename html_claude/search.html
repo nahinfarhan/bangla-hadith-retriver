@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Security: the browser may only load files from this site, Google Fonts and the photo host. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://img1.wsimg.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="same-origin">
+  <!-- js/search.js changes this title to match the search -->
+  <title>Search Islamic Literature — IslamicAsk</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@400;500;600&family=Noto+Serif+Bengali:wght@400;600&family=Hind+Siliguri:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/site.js" defer></script>
+</head>
+<body>
+
+  <!-- ═════════════════════════ HEADER ═════════════════════════ -->
+  <header class="site-header">
+    <div class="header-bar">
+      <div class="container">
+        <div class="header-row">
+          <a href="index.html" class="logo-link">
+            <img src="images/logo.png" alt="IslamicAsk" class="header-logo">
+          </a>
+
+          <!-- Menu for larger screens -->
+          <nav class="main-nav" aria-label="Main navigation">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="browse.html" class="nav-link">Browse</a>
+            <a href="search.html" class="nav-link is-active">Search</a>
+            <a href="about.html" class="nav-link">About</a>
+          </nav>
+
+          <!-- Search icon (larger screens) and ☰ menu button (phones) -->
+          <div class="header-actions">
+            <a href="search.html" class="header-search-link" aria-label="Search">
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </a>
+            <button type="button" class="menu-toggle" aria-label="Toggle menu">
+              <span class="icon-open"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg></span>
+              <span class="icon-close" hidden><svg class="icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Menu for phones, opened by the ☰ button (see js/site.js) -->
+        <div class="mobile-menu" hidden>
+          <nav aria-label="Mobile navigation">
+            <a href="index.html" class="mobile-nav-link">Home</a>
+            <a href="browse.html" class="mobile-nav-link">Browse</a>
+            <a href="search.html" class="mobile-nav-link is-active">Search</a>
+            <a href="about.html" class="mobile-nav-link">About</a>
+          </nav>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="search-main">
+    <h1 class="sr-only">Search Islamic Literature — IslamicAsk</h1>
+
+    <!-- ═════════════════════════ SEARCH STATUS OVERLAY ═════════════════════════
+         Shown while a search is in-flight. Hidden once results arrive. -->
+    <div id="search-status" class="search-status" hidden aria-live="polite">
+      <div class="search-status-inner">
+        <img src="images/pattern.svg" class="search-status-spinner" alt="" aria-hidden="true">
+        <ul class="search-status-steps" id="search-status-steps">
+          <li class="status-step" id="step-reframe">
+            <span class="step-dot"></span>
+            <span class="step-label">Query reframing</span>
+          </li>
+          <li class="status-step" id="step-search">
+            <span class="step-dot"></span>
+            <span class="step-label">Searching hadiths</span>
+          </li>
+          <li class="status-step" id="step-rank">
+            <span class="step-dot"></span>
+            <span class="step-label">Ranking results</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ═════════════════════════ SEARCH BOX AND FILTERS ═════════════════════════
+         Stays at the top of the screen while the results scroll. -->
+    <div class="search-bar">
+      <div class="search-bar-inner">
+        <form id="search-form" class="search-box search-box--compact">
+          <div class="search-field">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="search-input" type="text" class="search-input" placeholder="Search the Quran, Hadith, Tafsir, and more…" aria-label="Search Islamic literature">
+            <!-- ✕ button: shown only while there is text in the box -->
+            <button id="clear-search" type="button" class="clear-button" aria-label="Clear search" hidden>
+              <svg class="icon" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+          <button type="submit" class="search-button">Search</button>
+        </form>
+
+        <!-- The filter buttons (All, Quran, Hadith …) are added here by js/search.js -->
+        <div id="filter-chips" class="filter-chips" role="group" aria-label="Filter by tradition"></div>
+      </div>
+    </div>
+
+    <!-- ═════════════════════════ RESULTS ═════════════════════════ -->
+    <div class="results-area">
+      <!-- e.g. "Showing 12 texts" or "2 results for "mercy"" -->
+      <p id="result-count" class="result-count"></p>
+
+      <!-- Result cards are added here by js/search.js -->
+      <div id="results"></div>
+
+      <!-- Shown when nothing matches -->
+      <div id="no-results" class="no-results" hidden>
+        <svg class="icon" width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+        <p class="no-results-message">No results found for <span id="no-results-query"></span></p>
+        <p class="no-results-tip">Try a different term or remove the category filter.</p>
+      </div>
+
+      <!-- When this reaches the screen, js/search.js loads the next 4 results -->
+      <div id="results-loader" class="results-loader">
+        <div id="loading-more" class="loading-more" hidden>
+          <svg class="icon icon-spin" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+          Loading more results…
+        </div>
+        <p id="end-of-results" class="end-of-results" hidden>End of results</p>
+      </div>
+    </div>
+
+    <!-- The layout of one search result. js/search.js makes a copy for each
+         result and fills in the empty elements. -->
+    <template id="result-card-template">
+      <article class="result-card">
+        <div class="result-meta">
+          <svg class="icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>
+          <span class="result-source"></span>
+          <span class="result-separator">·</span>
+          <span class="result-era"></span>
+        </div>
+        <a class="result-title-link">
+          <h3 class="result-title"></h3>
+        </a>
+        <p class="result-excerpt"></p>
+        <div class="result-footer">
+          <span class="result-category"></span>
+          <span class="result-author"></span>
+          <div class="result-feedback" aria-label="Was this result helpful?">
+            <button class="feedback-btn feedback-up" type="button" aria-label="Helpful" title="Helpful">👍</button>
+            <button class="feedback-btn feedback-down" type="button" aria-label="Not helpful" title="Not helpful">👎</button>
+          </div>
+          <a class="result-open-link">
+            Open
+            <svg class="icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        </div>
+      </article>
+    </template>
+  </main>
+
+  <!-- ═════════════════════════ FOOTER ═════════════════════════ -->
+  <footer class="site-footer">
+    <div class="gold-line"></div>
+    <div class="container footer-inner">
+      <div class="footer-grid">
+        <div>
+          <a href="index.html" class="footer-logo-link">
+            <img src="images/logo.png" alt="IslamicAsk" class="footer-logo">
+          </a>
+          <p class="footer-about">A welcoming space for anyone to explore Islamic literature — from the Quran and Hadith to classical scholarship. Open to all, regardless of background.</p>
+          <p class="footer-domain">islamicask.org</p>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Explore</h3>
+          <nav class="footer-links" aria-label="Footer explore links">
+            <a href="index.html">Home</a>
+            <a href="browse.html">Browse</a>
+            <a href="search.html">Search</a>
+          </nav>
+        </div>
+
+        <div>
+          <h3 class="footer-heading">Literature</h3>
+          <nav class="footer-links" aria-label="Footer literature links">
+            <a href="about.html">About IslamicAsk</a>
+            <a href="browse.html#quran">Quran</a>
+            <a href="browse.html#hadith">Hadith</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© <span class="current-year">2026</span> IslamicAsk. All rights reserved.</p>
+        <div class="legal-links">
+          <!-- These pages do not exist yet, so they open "Page not found" (same as the original site). -->
+          <a href="404.html">Privacy</a>
+          <a href="404.html">Terms</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Search page scripts. search-data.js removed — data now comes from /api/search -->
+  <script src="js/search-logic.js" defer></script>
+  <script src="js/search.js" defer></script>
+</body>
+</html>

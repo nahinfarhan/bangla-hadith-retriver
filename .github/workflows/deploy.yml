@@ -127,9 +127,12 @@ jobs:
               -v /opt/hadith-app/data:/app/data \
               ghcr.io/nahinfarhan/hadith-app:latest
 
-            # Health check — wait for app to be ready
-            sleep 10
-            curl -sf http://localhost:7860/_stcore/health && echo " — app is up"
+            # Health check — wait for app to be ready (models load ~60s)
+            sleep 30
+            for i in $(seq 1 6); do
+              curl -sf http://localhost:7860/healthz && echo " — app is up" && break
+              echo "Waiting for readiness ($i/6)…"; sleep 20
+            done
 
             # Build the vector DB ONLY if the live one is missing or incomplete.
             # It is built into a staging dir by a separate one-off container, then

@@ -1,0 +1,79 @@
+{
+  "hero": {
+    "eyebrow": "Islamic Literature Platform",
+    "title": "Explore Islamic Literature",
+    "subtitle": "A welcoming space for everyone — Muslims and non-Muslims alike — to discover, read, and research the rich tradition of Islamic scholarship.",
+    "searchPlaceholder": "Search the Quran, Hadith, Tafsir, and more…",
+    "buttonHref": "search.html",
+    "buttonText": "Search"
+  },
+  "categories": {
+    "eyebrow": "Browse by Tradition",
+    "title": "Six Pillars of Islamic Literature",
+    "subtitle": "Explore the foundational texts and scholarly traditions that have shaped Islamic thought for over fourteen centuries.",
+    "items": [
+      {
+        "id": "quran",
+        "title": "Quran",
+        "arabic": "القرآن الكريم",
+        "description": "The holy scripture of Islam — explore its verses, translations, and recitations across centuries of scholarship."
+      },
+      {
+        "id": "hadith",
+        "title": "Hadith",
+        "arabic": "الحديث النبوي",
+        "description": "The recorded sayings and actions of the Prophet Muhammad ﷺ — the second primary source of Islamic guidance."
+      },
+      {
+        "id": "tafsir",
+        "title": "Tafsir",
+        "arabic": "التفسير",
+        "description": "Classical and contemporary Quranic exegesis — scholarly interpretations that illuminate the meaning of sacred text."
+      },
+      {
+        "id": "fiqh",
+        "title": "Fiqh",
+        "arabic": "الفقه",
+        "description": "Islamic jurisprudence — the detailed legal rulings derived from the Quran and Sunnah across the major schools of thought."
+      },
+      {
+        "id": "seerah",
+        "title": "Seerah",
+        "arabic": "السيرة النبوية",
+        "description": "The biography of the Prophet Muhammad ﷺ — his life, character, and the early history of the Muslim community."
+      },
+      {
+        "id": "kalam",
+        "title": "Kalam",
+        "arabic": "علم الكلام",
+        "description": "Islamic theology and philosophy — the rational exploration of belief, existence, and the nature of the divine."
+      }
+    ]
+  },
+  "featured": {
+    "works": [
+      {
+        "eyebrow": "Spirituality & Ethics",
+        "title": "Ihya Ulum al-Din",
+        "byline": "Imam al-Ghazali · 11th Century",
+        "description": "The Revival of the Religious Sciences — a monumental encyclopaedia of Islamic ethics, spirituality, and practice that remains one of the most widely read works in Islamic history.",
+        "buttonText": "Explore this work",
+        "buttonHref": "browse.html"
+      },
+      {
+        "eyebrow": "History & Philosophy",
+        "title": "Muqaddimah",
+        "byline": "Ibn Khaldun · 14th Century",
+        "description": "A groundbreaking introduction to universal history — widely regarded as the first work of historiography, sociology, and philosophy of history in the world.",
+        "buttonText": "Explore this work",
+        "buttonHref": "browse.html"
+      }
+    ]
+  },
+  "cta": {
+    "title": "Begin Your Research",
+    "subtitle": "",
+    "buttonText": "Start Exploring",
+    "buttonHref": "browse.html"
+  }
+}
