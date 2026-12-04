@@ -277,6 +277,23 @@ function makeCard(result, index) {
   openLink.setAttribute('aria-label', 'Open ' + result.title);
 
   card.style.animationDelay = (index % PAGE_SIZE) * 0.06 + 's';
+
+  // Show More / Show Less toggle — only shown after render if text is clamped
+  const excerptEl = card.querySelector('.result-excerpt');
+  const toggleBtn = card.querySelector('.excerpt-toggle');
+  // Check after the card is inserted into the DOM (via requestAnimationFrame)
+  requestAnimationFrame(function () {
+    if (excerptEl.scrollHeight > excerptEl.clientHeight + 2) {
+      toggleBtn.hidden = false;
+    }
+  });
+  toggleBtn.addEventListener('click', function () {
+    const expanded = excerptEl.classList.toggle('is-expanded');
+    toggleBtn.classList.toggle('is-expanded', expanded);
+    toggleBtn.setAttribute('aria-expanded', String(expanded));
+    toggleBtn.querySelector('.toggle-label').textContent = expanded ? 'Show less' : 'Show more';
+  });
+
   wireFeedback(card, result);
   return card;
 }

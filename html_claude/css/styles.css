@@ -1596,11 +1596,12 @@ button {
 /* The search box stays at the top while you scroll the results. */
 .search-bar {
   position: sticky;
-  top: 0;
+  top: 4rem;        /* sits flush under the 4rem-tall sticky header */
   z-index: 40;
-  background-color: hsl(var(--navy) / 0.95);
-  backdrop-filter: blur(4px);
+  background-color: hsl(var(--navy) / 0.97);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid hsl(var(--gold) / 0.15);
+  box-shadow: 0 4px 16px -4px rgb(0 0 0 / 0.4);
 }
 
 .search-bar-inner {
@@ -1781,6 +1782,42 @@ mark {
   font-size: 0.875rem;
   line-height: 1.625;
   color: hsl(var(--text) / 0.65);
+  transition: max-height 0.35s ease;
+}
+/* When expanded, remove line-clamp and show everything */
+.result-excerpt.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+/* Show More / Show Less toggle button */
+.excerpt-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: hsl(var(--gold) / 0.7);
+  transition: color 0.15s ease;
+  line-height: 1;
+}
+.excerpt-toggle:hover {
+  color: hsl(var(--gold));
+}
+.excerpt-toggle .toggle-icon {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.25s ease;
+  flex-shrink: 0;
+}
+.excerpt-toggle.is-expanded .toggle-icon {
+  transform: rotate(180deg);
 }
 
 .result-footer {
