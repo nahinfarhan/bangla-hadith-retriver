@@ -182,6 +182,14 @@ class SearchService:
         # ── Warm up with cached queries ────────────────────────────────────
         self._warm_up()
 
+        # ── Quran search service (optional — graceful fail if index missing) ─
+        from quran_search_service import QuranSearchService
+        self._quran = QuranSearchService(embed_model=self._embed)
+        if self._quran.available:
+            log.info("[SearchService] Quran search ready.")
+        else:
+            log.warning("[SearchService] Quran search unavailable (index not built).")
+
         log.info("[SearchService] ✅ Ready.")
 
     # ── Metadata map ─────────────────────────────────────────────────────────
@@ -527,6 +535,29 @@ class SearchService:
             log.debug(f"Feedback write failed: {exc}")
 
     # ── Shutdown ──────────────────────────────────────────────────────────────
+
+    def search_quran(self, query: str, limit: int = 8) -> list:
+        """
+        Search Quran ayahs. Returns [] if Quran index is not built.
+        Thread-safe; never raises.
+        """
+        try:
+            return self._quran.search(query, limit=limit)
+        except Exception as exc:
+            log.warning("[SearchService] Quran search error: %s", exc)
+            return []
+
+    def search_with_quran(self, query: str, limit: int = _DEFAULT_LIMIT) -> dict:
+        """
+        Run hadith search + quran search concurrently.
+        Returns {"results": [...], "quran_results": [...]}.
+        """
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+            hadith_fut = ex.submit(self.search, query, limit)
+            quran_fut  = ex.submit(self.search_quran, query, 8)
+            hadith_res = hadith_fut.result()
+            quran_res  = quran_fut.result()
+        return {"results": hadith_res, "quran_results": quran_res}
 
     def close(self):
         pass

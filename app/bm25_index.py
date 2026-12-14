@@ -34,7 +34,7 @@ _BANGLA_RE  = re.compile(r"[\u0980-\u09FF]+")
 _ARABIC_RE  = re.compile(r"[\u0600-\u06FF]+")
 _PUNCT_RE   = re.compile(r"[।,;:!?\"'()\[\]{}<>।॥]")
 
-# Cache filename inside cache_dir
+# Cache filename inside cache_dir — can be overridden per instance
 _CACHE_FILE = "bm25_cache.pkl"
 
 
@@ -64,9 +64,9 @@ class BM25HadithIndex:
                       If None, the index is rebuilt every startup (old behaviour).
     """
 
-    def __init__(self, vector_store, cache_dir: Optional[str] = None):
+    def __init__(self, vector_store, cache_dir: Optional[str] = None, cache_file: str = _CACHE_FILE):
         self._vector_store = vector_store
-        self._cache_path   = Path(cache_dir) / _CACHE_FILE if cache_dir else None
+        self._cache_path   = Path(cache_dir) / cache_file if cache_dir else None
         self._bm25:   Optional[BM25Okapi] = None
         self._docs:   List[str]  = []   # raw document texts
         self._metas:  List[dict] = []   # metadata dicts

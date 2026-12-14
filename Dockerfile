@@ -26,7 +26,7 @@ COPY html_claude/ ./html_claude/
 
 # ── Runtime directories ───────────────────────────────────────────────────────
 RUN mkdir -p data/hadith_vectors data/vectors data/query_cache \
-             data/feedback /secrets \
+             data/feedback data/quran_vectors /secrets \
     && chown -R appuser:appuser /app /secrets
 
 USER appuser

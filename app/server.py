@@ -95,10 +95,17 @@ async def api_search(
         return JSONResponse({"error": "Query too long (max 300 characters)"}, status_code=400)
 
     try:
-        results = await asyncio.get_event_loop().run_in_executor(
-            None, _search_service.search, q, limit
+        combined = await asyncio.get_event_loop().run_in_executor(
+            None, _search_service.search_with_quran, q, limit
         )
-        return {"query": q, "total": len(results), "results": results}
+        results       = combined["results"]
+        quran_results = combined["quran_results"]
+        return {
+            "query":         q,
+            "total":         len(results),
+            "results":       results,
+            "quran_results": quran_results,
+        }
     except Exception as exc:
         log.exception("Search error for query %r", q)
         return JSONResponse({"error": "Search failed, please try again"}, status_code=500)

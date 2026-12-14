@@ -22,6 +22,9 @@ services:
       - ./data/ibnmajah_hadiths.json:/app/data/ibnmajah_hadiths.json
       - ./data/nasai_hadiths.json:/app/data/nasai_hadiths.json
       - ./data/nawawi_hadiths.json:/app/data/nawawi_hadiths.json
+      # Quran data (merged JSON + pre-built vector DB)
+      - ./data/quran.json:/app/data/quran.json
+      - ./data/quran_vectors:/app/data/quran_vectors
       # Fine-tuned embedding model
       - ./models:/app/models
       # GCP service-account key (read-only)

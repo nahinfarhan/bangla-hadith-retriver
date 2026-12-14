@@ -3,12 +3,13 @@ import os
 from typing import List, Dict, Any
 
 class VectorStore:
-    def __init__(self, persist_directory: str = "data/vectors"):
+    def __init__(self, persist_directory: str = "data/vectors", collection_name: str = "documents"):
         self.persist_directory = persist_directory
+        self.collection_name = collection_name
         os.makedirs(persist_directory, exist_ok=True)
         self.client = chromadb.PersistentClient(path=persist_directory)
         self.collection = self.client.get_or_create_collection(
-            name="documents",
+            name=collection_name,
             metadata={"hnsw:space": "cosine"}
         )
     
@@ -44,9 +45,9 @@ class VectorStore:
     def clear_all_documents(self):
         """Clear all documents from the collection"""
         # Delete the collection and recreate it
-        self.client.delete_collection(name="documents")
+        self.client.delete_collection(name=self.collection_name)
         self.collection = self.client.get_or_create_collection(
-            name="documents",
+            name=self.collection_name,
             metadata={"hnsw:space": "cosine"}
         )
     

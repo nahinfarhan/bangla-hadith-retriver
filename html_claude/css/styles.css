@@ -1969,6 +1969,108 @@ mark {
   color: hsl(var(--text) / 0.25);
 }
 
+/* ── Quran category badge ─────────────────────────────────────────────────── */
+.result-category[data-category="quran"] {
+  background-color: hsl(var(--gold) / 0.12);
+  border-color: hsl(var(--gold) / 0.35);
+  color: hsl(var(--gold));
+}
+
+/* ── Quran result card ────────────────────────────────────────────────────── */
+/* The card shell reuses .result-card — only the unique inner parts are here. */
+.quran-section-label {
+  margin: 2rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--gold));
+}
+
+/* Arabic text block inside the Quran card. */
+.quran-arabic {
+  direction: rtl;
+  text-align: right;
+  /* Noto Naskh Arabic loaded from Google Fonts covers U+0600–06FF and
+     Arabic Extended-A (U+08A0–08FF) used by the ara-quranacademy edition.
+     System fallbacks: Geeza Pro (macOS/iOS), Segoe UI (Windows), Noto
+     Naskh (Android), then generic serif. */
+  font-family:
+    "Noto Naskh Arabic",
+    "Geeza Pro",
+    "Segoe UI",
+    "Arial Unicode MS",
+    serif;
+  font-size: 1.45rem;
+  line-height: 2.4;          /* extra space for stacked diacritics */
+  font-feature-settings: "calt" 1, "liga" 1, "kern" 1;
+  color: hsl(var(--text) / 0.92);
+  margin: 0.6rem 0 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-right: 2px solid hsl(var(--gold) / 0.4);
+  background-color: hsl(var(--white) / 0.03);
+  border-radius: 0 0.25rem 0.25rem 0;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Bangla translation */
+.quran-bangla {
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: hsl(var(--text) / 0.88);
+  margin: 0.4rem 0;
+}
+
+/* Collapsible English translation */
+.quran-english-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.3rem;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  color: hsl(var(--text) / 0.4);
+  transition: color 0.15s ease;
+}
+
+.quran-english-toggle:hover {
+  color: hsl(var(--gold));
+}
+
+.quran-english-toggle .toggle-icon {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.2s ease;
+}
+
+.quran-english-toggle.is-open .toggle-icon {
+  transform: rotate(180deg);
+}
+
+.quran-english {
+  display: none;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: hsl(var(--text) / 0.55);
+  margin-top: 0.4rem;
+  font-style: italic;
+}
+
+.quran-english.is-visible {
+  display: block;
+}
+
+/* Attribution line at the bottom of a Quran card */
+.quran-attribution {
+  font-size: 0.7rem;
+  color: hsl(var(--text) / 0.3);
+  margin-top: 0.5rem;
+}
+
 /* ── 12. "Page not found" page ───────────────────────────────────────────── */
 .not-found {
   min-height: 100vh;

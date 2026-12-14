@@ -45,6 +45,32 @@ const MOCK_RESULTS = Array.from({ length: 12 }, (_, i) => {
   };
 });
 
+// A small set of mock Quran ayahs to exercise Quran card rendering.
+const MOCK_QURAN = [
+  {
+    verse_key: '1:1', chapter: 1, verse: 1,
+    surah_name: 'আল-ফাতিহা', surah_name_bn: 'আল-ফাতিহা',
+    surah_name_ar: 'الفاتحة', surah_name_en: 'Al-Fatihah',
+    arabic:  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+    bangla:  'আল্লাহর নামে, পরম করুণাময়, অতি দয়ালু।',
+    english: 'In the name of God, the Lord of Mercy, the Giver of Mercy',
+    attribution: 'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া',
+    source: 'আল-কুরআন · সূরা আল-ফাতিহা (1:1)',
+    category: 'quran',
+  },
+  {
+    verse_key: '2:255', chapter: 2, verse: 255,
+    surah_name: 'আল-বাকারা', surah_name_bn: 'আল-বাকারা',
+    surah_name_ar: 'البقرة', surah_name_en: 'Al-Baqarah',
+    arabic:  'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ',
+    bangla:  'আল্লাহ — তিনি ছাড়া কোনো সত্য ইলাহ নেই।',
+    english: 'God — there is no god but Him, the Ever Living, the Ever Watchful.',
+    attribution: 'অনুবাদ: ড. আবূ বকর মুহাম্মাদ যাকারিয়া',
+    source: 'আল-কুরআন · সূরা আল-বাকারা (2:255)',
+    category: 'quran',
+  },
+];
+
 // Serve files from the html_claude folder as if they were on a web server.
 // /api/search and /api/feedback are intercepted and return canned JSON.
 // Anything outside the site (Google Fonts) gets an empty reply.
@@ -54,9 +80,10 @@ const serveSiteFiles = requestInterceptor((request) => {
   // Mock /api/search
   if (request.url.startsWith(SITE_ADDRESS) && url.pathname === '/api/search') {
     const q = url.searchParams.get('q') || '';
-    const results = (q && q !== 'zzzz') ? MOCK_RESULTS : [];
+    const results      = (q && q !== 'zzzz') ? MOCK_RESULTS : [];
+    const quran_results = (q && q !== 'zzzz') ? MOCK_QURAN   : [];
     return new Response(
-      JSON.stringify({ query: q, total: results.length, results }),
+      JSON.stringify({ query: q, total: results.length, results, quran_results }),
       { headers: { 'Content-Type': 'application/json' } },
     );
   }
@@ -142,8 +169,9 @@ async function openPage(fileName, { addressEnding = '', withoutIntersectionObser
             const u = new URL(url, SITE_ADDRESS);
             if (u.pathname === '/api/search') {
               const q = u.searchParams.get('q') || '';
-              const results = (q && q !== 'zzzz') ? MOCK_RESULTS : [];
-              const body = JSON.stringify({ query: q, total: results.length, results });
+              const results       = (q && q !== 'zzzz') ? MOCK_RESULTS : [];
+              const quran_results = (q && q !== 'zzzz') ? MOCK_QURAN   : [];
+              const body = JSON.stringify({ query: q, total: results.length, results, quran_results });
               resolve({
                 ok: true,
                 status: 200,

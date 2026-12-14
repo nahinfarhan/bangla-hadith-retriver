@@ -250,12 +250,31 @@ huggingface-cli download nahinfarhan/hadith-retriever-bn-v2 \
     --local-dir ./models/hadith-retriever-bn-v2
 ```
 
+### Step 3b — Build the Quran index (one-time, ~10 minutes)
+
+Download all 6,236 ayahs (Arabic + Bangla + English) from the public
+[fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) (Unlicense),
+then embed and index them locally:
+
+```bash
+# 1. Download editions and merge into data/quran.json (~1 MB, no API key needed)
+python3 app/download_quran.py
+
+# 2. Embed and index into ChromaDB + BM25 (uses the same embedding model)
+python3 app/build_quran_db.py
+```
+
+Both scripts are **idempotent** — re-running is safe and exits immediately if the
+data/index already exists. Use `--force` to rebuild from scratch.
+
 After this your directory should look like:
 ```
 bangla-hadith-retriver/
 ├── app/
 ├── data/
 │   ├── hadith_vectors/       ← ChromaDB (pre-built)
+│   ├── quran_vectors/        ← Quran ChromaDB + BM25 (built by build_quran_db.py)
+│   ├── quran.json            ← Merged 6,236-ayah dataset (built by download_quran.py)
 │   ├── hadiths.json
 │   ├── muslim_hadiths.json
 │   ├── abu_dawud_hadiths.json

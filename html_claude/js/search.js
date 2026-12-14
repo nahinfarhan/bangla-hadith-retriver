@@ -17,12 +17,14 @@ const clearButton    = document.getElementById('clear-search');
 const filterChips    = document.getElementById('filter-chips');
 const resultCount    = document.getElementById('result-count');
 const resultsList    = document.getElementById('results');
+const quranResults   = document.getElementById('quran-results');
 const noResults      = document.getElementById('no-results');
 const noResultsQuery = document.getElementById('no-results-query');
 const resultsLoader  = document.getElementById('results-loader');
 const loadingMore    = document.getElementById('loading-more');
 const endOfResults   = document.getElementById('end-of-results');
-const cardTemplate   = document.getElementById('result-card-template');
+const cardTemplate        = document.getElementById('result-card-template');
+const quranCardTemplate   = document.getElementById('quran-card-template');
 
 // ── Status overlay elements ───────────────────────────────────────────────────
 const searchStatus  = document.getElementById('search-status');
@@ -33,15 +35,17 @@ const stepRank      = document.getElementById('step-rank');
 // Timing (ms) at which we advance each status step during a live search.
 // Steps are purely cosmetic — they mirror what the backend is doing.
 const STEP_TIMINGS = [
-  { el: stepReframe, start: 0,    label: 'Query reframing…'    },
-  { el: stepSearch,  start: 1800, label: 'Searching hadiths…'  },
-  { el: stepRank,    start: 3200, label: 'Ranking results…'    },
+  { el: stepReframe, start: 0,    label: 'Query reframing…'         },
+  { el: stepSearch,  start: 1800, label: 'Searching Quran & Hadith…' },
+  { el: stepRank,    start: 3200, label: 'Ranking results…'          },
 ];
 
 let _statusTimers = [];
 
 function showStatus() {
   resultsList.replaceChildren();
+  quranResults.replaceChildren();
+  quranResults.hidden = true;
   resultCount.textContent = '';
   noResults.hidden = true;
   endOfResults.hidden = true;
@@ -78,6 +82,7 @@ function hideStatus() {
 // value matches the `book` field returned by /api/search results.
 const BOOK_FILTERS = [
   { label: 'সব',                   value: 'all'               },
+  { label: 'আল-কুরআন',             value: 'quran'             },
   { label: 'সহীহ বুখারী',          value: 'Sahih_Bukhari'     },
   { label: 'সহীহ মুসলিম',          value: 'Sahih_Muslim'      },
   { label: 'জামে আত-তিরমিযী',      value: 'Jami_at_Tirmidhi' },
@@ -92,6 +97,7 @@ const _start      = readSearchAddress(window.location.search);
 let currentQuery  = _start.query;
 let currentBook   = _start.category;   // reuse the ?category= param for book key
 let resultPool    = [];   // raw results from last API call (up to 40)
+let quranPool     = [];   // quran_results from last API call (up to 8)
 let lastFetched   = null; // query that produced resultPool
 let matches       = [];   // resultPool filtered by currentBook
 let pagesShown    = 1;
@@ -163,6 +169,8 @@ function refreshChipCounts() {
     const bookKey = extractBook(r);
     if (bookKey in counts) counts[bookKey]++;
   });
+  // Quran results are tracked separately
+  counts['quran'] = quranPool.length;
 
   BOOK_FILTERS.forEach(function (f) {
     if (f.value === 'all') return;
@@ -186,13 +194,17 @@ function extractBook(result) {
 
 // ── API fetch ─────────────────────────────────────────────────────────────────
 async function fetchResults(query) {
-  if (!query.trim()) return [];
+  if (!query.trim()) return { results: [], quran_results: [] };
   try {
     const resp = await fetch('/api/search?' + new URLSearchParams({ q: query, limit: '40' }));
-    if (!resp.ok) return [];
-    return (await resp.json()).results || [];
+    if (!resp.ok) return { results: [], quran_results: [] };
+    const data = await resp.json();
+    return {
+      results:       data.results       || [],
+      quran_results: data.quran_results || [],
+    };
   } catch (_) {
-    return [];
+    return { results: [], quran_results: [] };
   }
 }
 
@@ -210,11 +222,15 @@ async function fetchAndRender(query, book) {
     isFetching = true;
     if (query) showStatus();
     resultsList.replaceChildren();
+    quranResults.replaceChildren();
+    quranResults.hidden = true;
     resultCount.textContent = '';
     noResults.hidden = true;
     endOfResults.hidden = true;
     try {
-      resultPool = await fetchResults(query);
+      const data = await fetchResults(query);
+      resultPool = data.results;
+      quranPool  = data.quran_results;
     } finally {
       isFetching = false;
       hideStatus();
@@ -226,23 +242,44 @@ async function fetchAndRender(query, book) {
 
 function applyFilter() {
   // Filter pool by selected book (or show all).
-  if (currentBook === 'all' || !currentBook) {
-    matches = resultPool.slice();
+  if (currentBook === 'quran') {
+    // Show only Quran results, hide hadith results
+    matches = [];
+    resultsList.replaceChildren();
+    renderQuranSection(quranPool, /*isolated*/ true);
   } else {
-    matches = resultPool.filter(function (r) {
-      return extractBook(r) === currentBook;
-    });
+    // Hide the quran section from the hadith results list; it shows inline in 'all' mode
+    if (currentBook === 'all' || !currentBook) {
+      matches = resultPool.slice();
+    } else {
+      matches = resultPool.filter(function (r) {
+        return extractBook(r) === currentBook;
+      });
+    }
+    // Quran section is hidden when a specific hadith book is selected
+    if (currentBook === 'all' || !currentBook) {
+      renderQuranSection(quranPool, /*isolated*/ false);
+    } else {
+      quranResults.replaceChildren();
+      quranResults.hidden = true;
+    }
   }
 
   pagesShown = 1;
-  resultsList.replaceChildren();
-  renderPage();
+  if (currentBook !== 'quran') {
+    resultsList.replaceChildren();
+    renderPage();
+  }
 
   refreshChipState();
   refreshChipCounts();
   renderCountLabel();
 
-  noResults.hidden = matches.length > 0;
+  const totalVisible = (currentBook === 'quran')
+    ? quranPool.length
+    : matches.length + (currentBook === 'all' ? quranPool.length : 0);
+
+  noResults.hidden = totalVisible > 0 || !currentQuery;
   noResultsQuery.textContent = '"' + currentQuery + '"';
   document.title = buildPageTitle(currentQuery);
   syncURL();
@@ -256,6 +293,79 @@ function renderPage() {
   }
   const done = resultsList.children.length >= matches.length;
   endOfResults.hidden = !(done && matches.length > 0);
+}
+
+// Render (or clear) the Quran results section.
+// isolated=true: quranResults is the only content shown (Quran filter selected).
+// isolated=false: quranResults appears above the hadith results (already true in DOM).
+function renderQuranSection(pool, isolated) {
+  quranResults.replaceChildren();
+  if (!pool || pool.length === 0) {
+    quranResults.hidden = true;
+    return;
+  }
+
+  // Section label
+  const label = document.createElement('p');
+  label.className = 'quran-section-label';
+  label.textContent = 'আল-কুরআন';
+  quranResults.appendChild(label);
+
+  pool.forEach(function (ayah, idx) {
+    quranResults.appendChild(makeQuranCard(ayah, idx));
+  });
+
+  quranResults.hidden = false;
+}
+
+function makeQuranCard(ayah, index) {
+  if (!quranCardTemplate) return document.createElement('div');
+  const card = quranCardTemplate.content.firstElementChild.cloneNode(true);
+
+  // Source line: "আল-কুরআন · সূরা আল-ফাতিহা (1:1)"
+  card.querySelector('.quran-source').textContent = ayah.source || '';
+
+  // Arabic text — no translation, RTL
+  const arabicEl = card.querySelector('.quran-arabic');
+  arabicEl.textContent = ayah.arabic || '';
+
+  // Bangla translation
+  const banglaEl = card.querySelector('.quran-bangla');
+  if (currentQuery) {
+    highlight(banglaEl, ayah.bangla || '');
+  } else {
+    banglaEl.textContent = ayah.bangla || '';
+  }
+
+  // English toggle
+  const englishEl  = card.querySelector('.quran-english');
+  const toggleBtn  = card.querySelector('.quran-english-toggle');
+  if (ayah.english) {
+    englishEl.textContent = ayah.english;
+    toggleBtn.addEventListener('click', function () {
+      const open = !englishEl.classList.contains('is-visible');
+      englishEl.classList.toggle('is-visible', open);
+      englishEl.hidden = !open;
+      toggleBtn.classList.toggle('is-open', open);
+      toggleBtn.setAttribute('aria-expanded', String(open));
+    });
+  } else {
+    toggleBtn.hidden = true;
+    englishEl.hidden = true;
+  }
+
+  // Attribution
+  card.querySelector('.quran-attribution').textContent = ayah.attribution || '';
+
+  // Verse reference in author slot
+  const verseRef = card.querySelector('.quran-verse-ref');
+  if (verseRef) {
+    const bn = ayah.surah_name_bn || ayah.surah_name_en || '';
+    verseRef.textContent = bn ? bn + ' · ' + ayah.verse_key : ayah.verse_key;
+  }
+
+  card.style.animationDelay = (index % PAGE_SIZE) * 0.06 + 's';
+  return card;
 }
 
 function makeCard(result, index) {
@@ -327,16 +437,23 @@ function highlight(el, text) {
 // ── Count label ───────────────────────────────────────────────────────────────
 function renderCountLabel() {
   let text;
-  const n = matches.length;
   const bookLabel = BOOK_FILTERS.find(function (f) { return f.value === currentBook; });
-  const inBook    = bookLabel && bookLabel.value !== 'all' ? ' — ' + bookLabel.label : '';
 
-  if (currentQuery) {
-    text = n + (n === 1 ? ' ফলাফল' : ' ফলাফল') + ' "' + currentQuery + '" এর জন্য' + inBook;
-  } else if (currentBook && currentBook !== 'all') {
-    text = bookLabel.label + ' — ' + n + 'টি হাদীস';
+  if (currentBook === 'quran') {
+    const n = quranPool.length;
+    text = currentQuery
+      ? n + ' আয়াত "' + currentQuery + '" এর জন্য'
+      : n + 'টি আয়াত দেখানো হচ্ছে';
   } else {
-    text = n + 'টি হাদীস দেখানো হচ্ছে';
+    const n = matches.length;
+    const inBook = bookLabel && bookLabel.value !== 'all' ? ' — ' + bookLabel.label : '';
+    if (currentQuery) {
+      text = n + (n === 1 ? ' ফলাফল' : ' ফলাফল') + ' "' + currentQuery + '" এর জন্য' + inBook;
+    } else if (currentBook && currentBook !== 'all') {
+      text = bookLabel.label + ' — ' + n + 'টি হাদীস';
+    } else {
+      text = n + 'টি হাদীস দেখানো হচ্ছে';
+    }
   }
 
   resultCount.textContent = text;
