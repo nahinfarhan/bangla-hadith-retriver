@@ -78,19 +78,31 @@ function hideStatus() {
   STEP_TIMINGS.forEach(function (s) { s.el.className = 'status-step is-done'; });
 }
 
-// ── Book filters (replaces tradition chips) ───────────────────────────────────
-// value matches the `book` field returned by /api/search results.
-const BOOK_FILTERS = [
-  { label: 'সব',                   value: 'all'               },
-  { label: 'আল-কুরআন',             value: 'quran'             },
-  { label: 'সহীহ বুখারী',          value: 'Sahih_Bukhari'     },
-  { label: 'সহীহ মুসলিম',          value: 'Sahih_Muslim'      },
-  { label: 'জামে আত-তিরমিযী',      value: 'Jami_at_Tirmidhi' },
-  { label: 'সুনান আবু দাউদ',       value: 'Sunan_Abu_Dawud'   },
-  { label: 'সুনান ইবনে মাজাহ',     value: 'Sunan_Ibn_Majah'   },
-  { label: 'সুনান আন-নাসায়ী',      value: 'Sunan_an_Nasai'    },
-  { label: 'রিয়াদুস সালিহীন',      value: 'Riyadus_Saliheen'  },
+// ── Book filters ──────────────────────────────────────────────────────────────
+// Static label map — the actual chips rendered are built dynamically from
+// whatever sources come back from the API (see buildDynamicChips).
+const BOOK_LABEL = {
+  'all':              'সব',
+  'quran':            'আল-কুরআন',
+  'Sahih_Bukhari':    'সহীহ বুখারী',
+  'Sahih_Muslim':     'সহীহ মুসলিম',
+  'Jami_at_Tirmidhi': 'জামে আত-তিরমিযী',
+  'Sunan_Abu_Dawud':  'সুনান আবু দাউদ',
+  'Sunan_Ibn_Majah':  'সুনান ইবনে মাজাহ',
+  'Sunan_an_Nasai':   'সুনান আন-নাসায়ী',
+  'Riyadus_Saliheen': 'রিয়াদুস সালিহীন',
+};
+
+// Canonical display order for chips (after "সব")
+const BOOK_ORDER = [
+  'quran',
+  'Sahih_Bukhari', 'Sahih_Muslim', 'Jami_at_Tirmidhi',
+  'Sunan_Abu_Dawud', 'Sunan_Ibn_Majah', 'Sunan_an_Nasai', 'Riyadus_Saliheen',
 ];
+
+// Keep a flat list of which chip values are currently rendered so extractBook
+// can still work during intermediate renders.
+let activeBookValues = Object.keys(BOOK_LABEL);
 
 // ── State ─────────────────────────────────────────────────────────────────────
 const _start      = readSearchAddress(window.location.search);
@@ -106,7 +118,8 @@ let isFetching    = false;
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 searchInput.value = currentQuery;
-buildChips();
+// Chips are built dynamically after results arrive — render the "সব" chip only
+buildInitialChip();
 startPage();
 
 async function startPage() {
@@ -137,18 +150,55 @@ function updateClearButton() {
 }
 
 // ── Chips ─────────────────────────────────────────────────────────────────────
-function buildChips() {
-  BOOK_FILTERS.forEach(function (f) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'filter-chip';
-    btn.dataset.category = f.value;
-    btn.textContent = f.label;
-    btn.addEventListener('click', function () {
-      changeSearch(currentQuery, f.value);
-    });
-    filterChips.appendChild(btn);
+
+function buildInitialChip() {
+  filterChips.replaceChildren();
+  const btn = makeChipBtn('all', BOOK_LABEL['all'], 0, true);
+  filterChips.appendChild(btn);
+}
+
+function makeChipBtn(value, label, count, isAll) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'filter-chip';
+  btn.dataset.category = value;
+  btn.textContent = isAll ? label : label + ' (' + count + ')';
+  btn.addEventListener('click', function () {
+    changeSearch(currentQuery, value);
   });
+  return btn;
+}
+
+// Rebuild chip bar based on what actually came back from the API.
+// Only shows "সব" + sources that have ≥ 1 result.
+function buildDynamicChips() {
+  // Count per hadith book
+  const counts = {};
+  resultPool.forEach(function (r) {
+    const k = extractBook(r);
+    if (k) counts[k] = (counts[k] || 0) + 1;
+  });
+  if (quranPool.length > 0) counts['quran'] = quranPool.length;
+
+  activeBookValues = ['all', ...BOOK_ORDER.filter(function (k) { return counts[k] > 0; })];
+
+  filterChips.replaceChildren();
+
+  // Always show "সব" first
+  filterChips.appendChild(makeChipBtn('all', BOOK_LABEL['all'], 0, true));
+
+  // Then only the sources that have results, in canonical order
+  BOOK_ORDER.forEach(function (k) {
+    if (!counts[k]) return;
+    filterChips.appendChild(makeChipBtn(k, BOOK_LABEL[k] || k, counts[k], false));
+  });
+
+  // If the currently-active filter was removed (no results), reset to 'all'
+  if (currentBook !== 'all' && !activeBookValues.includes(currentBook)) {
+    currentBook = 'all';
+  }
+
+  refreshChipState();
 }
 
 function refreshChipState() {
@@ -159,35 +209,11 @@ function refreshChipState() {
   });
 }
 
-// Update the count shown on each chip based on the current pool.
-function refreshChipCounts() {
-  // Count how many results belong to each book key.
-  const counts = {};
-  BOOK_FILTERS.forEach(function (f) { counts[f.value] = 0; });
-  resultPool.forEach(function (r) {
-    // Extract book key from result id: "Sahih_Bukhari_1" → "Sahih_Bukhari"
-    const bookKey = extractBook(r);
-    if (bookKey in counts) counts[bookKey]++;
-  });
-  // Quran results are tracked separately
-  counts['quran'] = quranPool.length;
-
-  BOOK_FILTERS.forEach(function (f) {
-    if (f.value === 'all') return;
-    const btn = filterChips.querySelector('[data-category="' + f.value + '"]');
-    if (btn) btn.textContent = f.label + ' (' + (counts[f.value] || 0) + ')';
-  });
-}
-
 // Pull the book key out of a result object.
 function extractBook(result) {
-  // The API sets result.id = "BookKey_number", e.g. "Sahih_Bukhari_1".
-  // Strip the trailing _number to recover the book key.
-  // Book keys themselves contain underscores, so we match against known keys.
-  for (const f of BOOK_FILTERS) {
-    if (f.value !== 'all' && result.id && result.id.startsWith(f.value + '_')) {
-      return f.value;
-    }
+  if (!result || !result.id) return '';
+  for (const k of BOOK_ORDER) {
+    if (result.id.startsWith(k + '_')) return k;
   }
   return '';
 }
@@ -236,6 +262,8 @@ async function fetchAndRender(query, book) {
       hideStatus();
     }
     lastFetched = query;
+    // After a new fetch, rebuild chips to reflect actual sources
+    // (applyFilter calls buildDynamicChips, but we need it after pool update)
   }
   applyFilter();
 }
@@ -271,8 +299,7 @@ function applyFilter() {
     renderPage();
   }
 
-  refreshChipState();
-  refreshChipCounts();
+  buildDynamicChips();
   renderCountLabel();
 
   const totalVisible = (currentBook === 'quran')
@@ -437,7 +464,7 @@ function highlight(el, text) {
 // ── Count label ───────────────────────────────────────────────────────────────
 function renderCountLabel() {
   let text;
-  const bookLabel = BOOK_FILTERS.find(function (f) { return f.value === currentBook; });
+  const bookLabel = BOOK_LABEL[currentBook] || '';
 
   if (currentBook === 'quran') {
     const n = quranPool.length;
@@ -446,11 +473,11 @@ function renderCountLabel() {
       : n + 'টি আয়াত দেখানো হচ্ছে';
   } else {
     const n = matches.length;
-    const inBook = bookLabel && bookLabel.value !== 'all' ? ' — ' + bookLabel.label : '';
+    const inBook = currentBook && currentBook !== 'all' ? ' — ' + bookLabel : '';
     if (currentQuery) {
-      text = n + (n === 1 ? ' ফলাফল' : ' ফলাফল') + ' "' + currentQuery + '" এর জন্য' + inBook;
+      text = n + ' ফলাফল "' + currentQuery + '" এর জন্য' + inBook;
     } else if (currentBook && currentBook !== 'all') {
-      text = bookLabel.label + ' — ' + n + 'টি হাদীস';
+      text = bookLabel + ' — ' + n + 'টি হাদীস';
     } else {
       text = n + 'টি হাদীস দেখানো হচ্ছে';
     }

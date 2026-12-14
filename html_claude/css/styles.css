@@ -1605,9 +1605,9 @@ button {
 }
 
 .search-bar-inner {
-  max-width: 48rem;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0.75rem 1.5rem;
 }
 
 .search-box--compact {
@@ -1640,10 +1640,10 @@ button {
 .filter-chips {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  padding-bottom: 0.125rem;
-  overflow-x: auto;
+  flex-wrap: wrap;          /* chips wrap on narrow screens instead of scrolling */
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  overflow: visible;        /* no scrollbar ever */
 }
 
 .filter-chip {
@@ -1671,9 +1671,62 @@ button {
 }
 
 .results-area {
-  max-width: 48rem;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+/* ── Responsive card grid ───────────────────────────────────────────────────── */
+/* #results and #quran-results both use this grid.                               */
+#results,
+#quran-results {
+  display: grid;
+  grid-template-columns: 1fr;           /* 1 column on phones */
+  gap: 0;
+}
+
+/* Two columns from ~700 px up */
+@media (min-width: 700px) {
+  #results {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 2rem;
+  }
+  #quran-results {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 2rem;
+  }
+}
+
+/* Three columns from ~1100 px up */
+@media (min-width: 1100px) {
+  #results {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #quran-results {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Four columns from ~1600 px up */
+@media (min-width: 1600px) {
+  #results {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #quran-results {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* The section label spans all columns */
+.quran-section-label {
+  grid-column: 1 / -1;
+  margin: 2rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--gold));
 }
 
 .result-count {
@@ -1699,13 +1752,22 @@ button {
 
 /* One search result. */
 .result-card {
-  padding: 1.25rem 0;
-  border-bottom: 1px solid hsl(var(--gold) / 0.1);
+  padding: 1.25rem;
+  border: 1px solid hsl(var(--gold) / 0.1);
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  background-color: hsl(var(--white) / 0.02);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
   animation: card-in 0.35s ease-out both;
 }
 
+.result-card:hover {
+  border-color: hsl(var(--gold) / 0.25);
+  background-color: hsl(var(--white) / 0.04);
+}
+
 .result-card:last-child {
-  border-bottom: 0;
+  border-bottom: 1px solid hsl(var(--gold) / 0.1); /* keep border on last card in grid */
 }
 
 @keyframes card-in {
@@ -1977,17 +2039,7 @@ mark {
 }
 
 /* ── Quran result card ────────────────────────────────────────────────────── */
-/* The card shell reuses .result-card — only the unique inner parts are here. */
-.quran-section-label {
-  margin: 2rem 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: hsl(var(--gold));
-}
-
-/* Arabic text block inside the Quran card. */
+/* The card shell reuses .result-card — only the unique inner parts are here. *//* Arabic text block inside the Quran card. */
 .quran-arabic {
   direction: rtl;
   text-align: right;

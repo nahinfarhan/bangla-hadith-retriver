@@ -371,8 +371,10 @@ test('search: page loads, search box gets focus, all good', async () => {
   assert.deepEqual(page.errors, []);
 });
 
-test('search: chips show Bengali book names', async () => {
-  const page = await openPage('search.html');
+test('search: chips show Bengali book names after a search', async () => {
+  // Chips are built dynamically from search results — need to run a query first.
+  // The mock cycles through 6 books; Riyadus_Saliheen gets 0 results so no chip.
+  const page = await openSearchPage('?q=নামাজ');
   const labels = searchPage(page).chipLabels();
   assert.equal(labels[0], 'সব');
   assert.ok(labels.some(l => l.includes('সহীহ বুখারী')), 'Bukhari chip missing');
@@ -381,7 +383,8 @@ test('search: chips show Bengali book names', async () => {
   assert.ok(labels.some(l => l.includes('সুনান আবু দাউদ')), 'Abu Dawud chip missing');
   assert.ok(labels.some(l => l.includes('সুনান ইবনে মাজাহ')), 'Ibn Majah chip missing');
   assert.ok(labels.some(l => l.includes('সুনান আন-নাসায়ী')), 'Nasai chip missing');
-  assert.ok(labels.some(l => l.includes('রিয়াদুস সালিহীন')), 'Riyad chip missing');
+  // Riyadus_Saliheen has 0 results in the mock → chip is hidden
+  assert.ok(!labels.some(l => l.includes('রিয়াদুস সালিহীন')), 'Riyad chip should not appear with 0 results');
   assert.deepEqual(page.errors, []);
 });
 
@@ -397,11 +400,13 @@ test('search: a query returns 12 results, 4 shown at a time', async () => {
 test('search: chip counts show how many results each book has', async () => {
   const page = await openSearchPage('?q=নামাজ');
   const labels = searchPage(page).chipLabels();
-  // Each of 12 mock results cycles through 6 books → 2 each
+  // Each of 12 mock results cycles through 6 books → 2 each; Riyad has 0
+  // so its chip is not shown (dynamic chips hide zero-count sources)
   const bukhari = labels.find(l => l.startsWith('সহীহ বুখারী'));
   assert.ok(bukhari && bukhari.includes('(2)'), `Expected Bukhari (2), got: ${bukhari}`);
+  // Riyad has 0 results in mock → not shown
   const riyad = labels.find(l => l.startsWith('রিয়াদুস সালিহীন'));
-  assert.ok(riyad && riyad.includes('(0)'), `Riyad should be (0), got: ${riyad}`);
+  assert.ok(!riyad, 'Riyad chip should not appear when count is 0');
 });
 
 test('search: clicking a book chip filters to that book only', async () => {
@@ -439,14 +444,16 @@ test('search: chip click does not trigger a new API fetch (uses existing pool)',
   assert.deepEqual(page.errors, []);
 });
 
-test('search: a book chip showing (0) still acts as a filter', async () => {
+test('search: a book chip only appears when it has results', async () => {
   const page = await openSearchPage('?q=নামাজ');
   const s = searchPage(page);
-  s.chip('Riyadus_Saliheen').click();
-  assert.deepEqual(s.pressedChips(), ['Riyadus_Saliheen']);
-  assert.equal(s.cards().length, 0);
-  assert.ok(!s.noResults.hidden);
-  assert.ok(page.window.location.search.includes('category=Riyadus_Saliheen'));
+  // Riyad has 0 results in the mock — its chip should not exist
+  assert.equal(s.chip('Riyadus_Saliheen'), null, 'Riyad chip should not render when empty');
+  // Bukhari has 2 — it should exist and be clickable
+  assert.ok(s.chip('Sahih_Bukhari'), 'Bukhari chip should exist');
+  s.chip('Sahih_Bukhari').click();
+  assert.equal(s.cards().length, 2, 'clicking Bukhari shows only Bukhari results');
+  assert.deepEqual(page.errors, []);
 });
 
 test('search: reads query and book filter from the URL', async () => {
