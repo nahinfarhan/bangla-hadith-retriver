@@ -73,9 +73,11 @@ jobs:
           command_timeout: 30m
           script_stop: true
           script: |
-            # ── Sync all hadith JSON files from HuggingFace ─────────────────
+            # ── Sync all data from HuggingFace (hadith JSON + quran + vectors) ─
             # --break-system-packages required on Ubuntu 22+ (PEP 668)
             pip install -q huggingface_hub hf_transfer --break-system-packages
+
+            mkdir -p /opt/hadith-app/data/quran_vectors
 
             HUGGINGFACE_HUB_ENABLE_HF_TRANSFER=1 python3 -c "
             from huggingface_hub import snapshot_download
@@ -89,12 +91,21 @@ jobs:
             )
 
             data_dir = '/opt/hadith-app/data'
-            for f in os.listdir(local):
-                if f.endswith('.json'):
-                    src = os.path.join(local, f)
-                    dst = os.path.join(data_dir, f)
-                    shutil.copy2(src, dst)
-                    print(f'✅ {f}')
+            os.makedirs(data_dir + '/quran_vectors', exist_ok=True)
+
+            for item in os.listdir(local):
+                src = os.path.join(local, item)
+                # JSON files go directly into data/
+                if item.endswith('.json'):
+                    shutil.copy2(src, os.path.join(data_dir, item))
+                    print(f'✅ {item}')
+                # quran_vectors/ and hadith_vectors/ subfolders are synced recursively
+                elif item in ('quran_vectors', 'hadith_vectors') and os.path.isdir(src):
+                    dst = os.path.join(data_dir, item)
+                    if os.path.exists(dst):
+                        shutil.rmtree(dst)
+                    shutil.copytree(src, dst)
+                    print(f'✅ {item}/ ({len(os.listdir(dst))} items)')
             "
 
             # ── Sync the fine-tuned embedding model (skipped if already present) ──
@@ -117,6 +128,8 @@ jobs:
             docker rm   hadith-app || true
 
             # Start fresh with the new image
+            # data/ is a single volume — covers hadith_vectors/, quran_vectors/,
+            # quran.json, all hadith JSON, query_cache/ and feedback/
             docker run -d \
               --name hadith-app \
               -p 7860:7860 \
@@ -133,33 +146,6 @@ jobs:
               curl -sf http://localhost:7860/healthz && echo " — app is up" && break
               echo "Waiting for readiness ($i/6)…"; sleep 20
             done
-
-            # Build the vector DB ONLY if the live one is missing or incomplete.
-            # It is built into a staging dir by a separate one-off container, then
-            # swapped in and the app restarted, so the live DB is never wiped or
-            # served half-built. Log: /opt/hadith-app/data/db_rebuild.log
-            if [ ! -f /opt/hadith-app/data/hadith_vectors/.build_complete ] \
-               && [ -z "$(docker ps -q -f name=hadith-build)" ]; then
-              cat > /opt/hadith-app/rebuild_db.sh <<'EOS'
-            #!/bin/sh
-            set -e
-            D=/opt/hadith-app/data
-            rm -rf "$D/hadith_vectors_new" "$D/hadith_vectors_old"
-            docker run --rm --name hadith-build \
-              -v /opt/hadith-app/models:/app/models:ro \
-              -v "$D":/app/data \
-              ghcr.io/nahinfarhan/hadith-app:latest \
-              python3 app/build_hadith_db.py --out /app/data/hadith_vectors_new
-            if [ -d "$D/hadith_vectors" ]; then mv "$D/hadith_vectors" "$D/hadith_vectors_old"; fi
-            mv "$D/hadith_vectors_new" "$D/hadith_vectors"
-            docker restart hadith-app
-            rm -rf "$D/hadith_vectors_old"
-            EOS
-              nohup sh /opt/hadith-app/rebuild_db.sh > /opt/hadith-app/data/db_rebuild.log 2>&1 &
-              echo "⏳ DB build started in background — tail /opt/hadith-app/data/db_rebuild.log"
-            else
-              echo "✅ Vector DB already built (or a build is running) — not rebuilding"
-            fi
 
             # Remove dangling images to free disk space
             docker image prune -f
