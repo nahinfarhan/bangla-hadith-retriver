@@ -50,12 +50,12 @@ _REFRAME_EXECUTOR = concurrent.futures.ThreadPoolExecutor(
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 _DB_PATH       = str(_ROOT / "data" / "hadith_vectors")
-_DENSE_K       = 20   # candidates per query variant (dense)
-_BM25_K        = 20   # candidates per query variant (BM25)
-_RERANK_POOL   = 5    # max candidates fed to cross-encoder (keep small for CPU speed)
-_SEARCH_POOL   = 20   # max results returned (after _select_relevant)
-_SIM_THRESHOLD = 40   # minimum similarity% to include in results
-_DEFAULT_LIMIT = 40
+_DENSE_K       = 100  # candidates per query variant (dense)
+_BM25_K        = 100  # candidates per query variant (BM25)
+_RERANK_POOL   = 200  # candidates passed through after RRF fusion (was 5 — the main bottleneck)
+_SEARCH_POOL   = 200  # max results returned after relevance filter
+_SIM_THRESHOLD = 0    # disabled — return everything the retriever finds, let the UI sort
+_DEFAULT_LIMIT = 200
 
 # ── DB build sentinel mtime — changes when DB is rebuilt ──────────────────────
 def _db_version() -> str:
@@ -536,7 +536,7 @@ class SearchService:
 
     # ── Shutdown ──────────────────────────────────────────────────────────────
 
-    def search_quran(self, query: str, limit: int = 8) -> list:
+    def search_quran(self, query: str, limit: int = 200) -> list:
         """
         Search Quran ayahs. Returns [] if Quran index is not built.
         Thread-safe; never raises.
@@ -554,7 +554,7 @@ class SearchService:
         """
         with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             hadith_fut = ex.submit(self.search, query, limit)
-            quran_fut  = ex.submit(self.search_quran, query, 8)
+            quran_fut  = ex.submit(self.search_quran, query, 200)
             hadith_res = hadith_fut.result()
             quran_res  = quran_fut.result()
         return {"results": hadith_res, "quran_results": quran_res}

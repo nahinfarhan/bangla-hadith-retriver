@@ -196,7 +196,7 @@ function extractBook(result) {
 async function fetchResults(query) {
   if (!query.trim()) return { results: [], quran_results: [] };
   try {
-    const resp = await fetch('/api/search?' + new URLSearchParams({ q: query, limit: '40' }));
+    const resp = await fetch('/api/search?' + new URLSearchParams({ q: query, limit: '200' }));
     if (!resp.ok) return { results: [], quran_results: [] };
     const data = await resp.json();
     return {

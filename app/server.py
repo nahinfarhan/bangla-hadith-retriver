@@ -83,7 +83,7 @@ async def healthz():
 @app.get("/api/search")
 async def api_search(
     q:     str = Query(default="",  description="Search query"),
-    limit: int = Query(default=40,  ge=1, le=60, description="Max results (1–60)"),
+    limit: int = Query(default=200, ge=1, le=1000, description="Max results"),
 ):
     if not _ready:
         return JSONResponse({"error": "Index is loading, please retry shortly"}, status_code=503)

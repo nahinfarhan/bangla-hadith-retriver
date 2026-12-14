@@ -146,8 +146,8 @@ def test_limit_zero_400(client):
 
 
 def test_limit_61_400(client):
-    resp = client.get("/api/search?q=namaz&limit=61")
-    assert resp.status_code == 422  # FastAPI validates le=60
+    resp = client.get("/api/search?q=namaz&limit=1001")
+    assert resp.status_code == 422  # FastAPI validates le=1000
 
 
 # ── Edge case queries (no crashes) ───────────────────────────────────────────

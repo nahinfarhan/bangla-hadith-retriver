@@ -36,9 +36,9 @@ log = logging.getLogger("quran_search")
 _QURAN_VECTOR_PATH = str(_ROOT / "data" / "quran_vectors")
 _QURAN_COLLECTION  = "quran_ayahs"
 _BM25_CACHE_FILE   = "bm25_quran_cache.pkl"
-_DENSE_K           = 20
-_BM25_K            = 20
-_DEFAULT_LIMIT     = 8   # top Quran results returned per search
+_DENSE_K           = 100
+_BM25_K            = 100
+_DEFAULT_LIMIT     = 200  # top Quran results returned per search
 
 
 # ── Ayah reference parser ─────────────────────────────────────────────────────
