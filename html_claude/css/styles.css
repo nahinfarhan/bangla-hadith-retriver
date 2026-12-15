@@ -1636,14 +1636,62 @@ button {
   color: hsl(var(--text));
 }
 
-/* Row of filter buttons (All, Quran, Hadith …). */
+/* Row of filter buttons — single scrollable line with arrow buttons. */
+.filter-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.6rem;
+  position: relative;
+}
+
+/* The arrow scroll buttons */
+.chip-scroll-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 1px solid hsl(var(--gold) / 0.25);
+  color: hsl(var(--gold));
+  background: hsl(var(--navy));
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.chip-scroll-btn:hover {
+  background: hsl(var(--gold) / 0.1);
+  border-color: hsl(var(--gold) / 0.6);
+}
+
+.chip-scroll-btn[hidden] {
+  visibility: hidden;   /* keep space, don't collapse layout */
+  pointer-events: none;
+}
+
+/* The scrollable chip container: single line, no visible scrollbar */
 .filter-chips {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;          /* chips wrap on narrow screens instead of scrolling */
+  flex-wrap: nowrap;         /* single line always */
   gap: 0.4rem;
-  margin-top: 0.6rem;
-  overflow: visible;        /* no scrollbar ever */
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  /* hide scrollbar on all browsers */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 2px;       /* room for focus rings */
+}
+
+.filter-chips::-webkit-scrollbar {
+  display: none;
 }
 
 .filter-chip {
@@ -1672,55 +1720,19 @@ button {
 
 .results-area {
   width: 100%;
-  max-width: 100%;
+  max-width: 56rem;          /* comfortable reading width, centred */
   margin: 0 auto;
   padding: 1.5rem 1.5rem 2rem;
 }
 
-/* ── Responsive card grid ───────────────────────────────────────────────────── */
-/* #results and #quran-results both use this grid.                               */
+/* Cards are a single vertical list — no grid, no multi-column */
 #results,
 #quran-results {
-  display: grid;
-  grid-template-columns: 1fr;           /* 1 column on phones */
-  gap: 0;
+  display: block;
 }
 
-/* Two columns from ~700 px up */
-@media (min-width: 700px) {
-  #results {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0 2rem;
-  }
-  #quran-results {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0 2rem;
-  }
-}
-
-/* Three columns from ~1100 px up */
-@media (min-width: 1100px) {
-  #results {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  #quran-results {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-/* Four columns from ~1600 px up */
-@media (min-width: 1600px) {
-  #results {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  #quran-results {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
-/* The section label spans all columns */
+/* The section label */
 .quran-section-label {
-  grid-column: 1 / -1;
   margin: 2rem 0 0.75rem;
   font-size: 0.75rem;
   font-weight: 600;
@@ -1752,22 +1764,17 @@ button {
 
 /* One search result. */
 .result-card {
-  padding: 1.25rem;
-  border: 1px solid hsl(var(--gold) / 0.1);
-  border-radius: 0.5rem;
-  margin-bottom: 1rem;
-  background-color: hsl(var(--white) / 0.02);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid hsl(var(--gold) / 0.1);
   animation: card-in 0.35s ease-out both;
 }
 
 .result-card:hover {
-  border-color: hsl(var(--gold) / 0.25);
-  background-color: hsl(var(--white) / 0.04);
+  background-color: transparent;
 }
 
 .result-card:last-child {
-  border-bottom: 1px solid hsl(var(--gold) / 0.1); /* keep border on last card in grid */
+  border-bottom: 0;
 }
 
 @keyframes card-in {

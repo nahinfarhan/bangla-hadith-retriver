@@ -15,6 +15,8 @@ const searchForm     = document.getElementById('search-form');
 const searchInput    = document.getElementById('search-input');
 const clearButton    = document.getElementById('clear-search');
 const filterChips    = document.getElementById('filter-chips');
+const chipScrollLeft = document.getElementById('chip-scroll-left');
+const chipScrollRight= document.getElementById('chip-scroll-right');
 const resultCount    = document.getElementById('result-count');
 const resultsList    = document.getElementById('results');
 const quranResults   = document.getElementById('quran-results');
@@ -155,6 +157,7 @@ function buildInitialChip() {
   filterChips.replaceChildren();
   const btn = makeChipBtn('all', BOOK_LABEL['all'], 0, true);
   filterChips.appendChild(btn);
+  requestAnimationFrame(updateChipArrows);
 }
 
 function makeChipBtn(value, label, count, isAll) {
@@ -199,6 +202,8 @@ function buildDynamicChips() {
   }
 
   refreshChipState();
+  // Update arrow visibility after chips settle
+  requestAnimationFrame(updateChipArrows);
 }
 
 function refreshChipState() {
@@ -216,6 +221,34 @@ function extractBook(result) {
     if (result.id.startsWith(k + '_')) return k;
   }
   return '';
+}
+
+// ── Chip scroll arrows ────────────────────────────────────────────────────────
+const CHIP_SCROLL_PX = 160;   // px scrolled per arrow click
+
+function updateChipArrows() {
+  if (!chipScrollLeft || !chipScrollRight) return;
+  const atStart = filterChips.scrollLeft <= 2;
+  const atEnd   = filterChips.scrollLeft >= filterChips.scrollWidth - filterChips.clientWidth - 2;
+  const canScroll = filterChips.scrollWidth > filterChips.clientWidth + 4;
+
+  chipScrollLeft.hidden  = !canScroll || atStart;
+  chipScrollRight.hidden = !canScroll || atEnd;
+}
+
+if (chipScrollLeft) {
+  chipScrollLeft.addEventListener('click', function () {
+    filterChips.scrollBy({ left: -CHIP_SCROLL_PX, behavior: 'smooth' });
+  });
+}
+if (chipScrollRight) {
+  chipScrollRight.addEventListener('click', function () {
+    filterChips.scrollBy({ left: CHIP_SCROLL_PX, behavior: 'smooth' });
+  });
+}
+if (filterChips) {
+  filterChips.addEventListener('scroll', updateChipArrows, { passive: true });
+  window.addEventListener('resize', updateChipArrows, { passive: true });
 }
 
 // ── API fetch ─────────────────────────────────────────────────────────────────
