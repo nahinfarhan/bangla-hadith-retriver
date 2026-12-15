@@ -223,6 +223,39 @@ function extractBook(result) {
   return '';
 }
 
+// ── Layout picker (column count) ──────────────────────────────────────────────
+const resultsArea    = document.querySelector('.results-area');
+const layoutButtons  = document.querySelectorAll('.layout-btn');
+const COLS_PREF_KEY  = 'islamicask-cols';
+
+function applyColCount(cols) {
+  // Clamp to 1–3
+  const c = Math.max(1, Math.min(3, Number(cols) || 1));
+  if (resultsArea) {
+    resultsArea.style.setProperty('--result-cols', c);
+    resultsArea.dataset.cols = c;
+  }
+  layoutButtons.forEach(function (btn) {
+    const active = Number(btn.dataset.cols) === c;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  try { localStorage.setItem(COLS_PREF_KEY, c); } catch (_) {}
+}
+
+// Restore saved preference, default 1
+(function () {
+  let saved = 1;
+  try { saved = Number(localStorage.getItem(COLS_PREF_KEY)) || 1; } catch (_) {}
+  applyColCount(saved);
+}());
+
+layoutButtons.forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    applyColCount(Number(btn.dataset.cols));
+  });
+});
+
 // ── Chip scroll arrows ────────────────────────────────────────────────────────
 const CHIP_SCROLL_PX = 160;   // px scrolled per arrow click
 

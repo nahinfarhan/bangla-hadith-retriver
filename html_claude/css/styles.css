@@ -1645,6 +1645,40 @@ button {
   position: relative;
 }
 
+/* ── Layout picker (column count) ────────────────────────────────────────── */
+.layout-picker {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: 0.5rem;
+  padding: 0.2rem;
+  border: 1px solid hsl(var(--gold) / 0.2);
+  border-radius: 0.375rem;
+  background: hsl(var(--white) / 0.03);
+}
+
+.layout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.25rem;
+  color: hsl(var(--text) / 0.4);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.layout-btn:hover {
+  color: hsl(var(--text) / 0.8);
+  background: hsl(var(--white) / 0.06);
+}
+
+.layout-btn.is-active {
+  color: hsl(var(--gold));
+  background: hsl(var(--gold) / 0.12);
+}
+
 /* The arrow scroll buttons */
 .chip-scroll-btn {
   flex-shrink: 0;
@@ -1723,13 +1757,28 @@ button {
   max-width: 56rem;          /* comfortable reading width, centred */
   margin: 0 auto;
   padding: 1.5rem 1.5rem 2rem;
+  /* widens when cols > 1 so cards get enough room */
+  transition: max-width 0.25s ease;
 }
 
-/* Cards are a single vertical list — no grid, no multi-column */
+/* col=1 → centred column.  col=2,3 → widen the area to use more screen. */
+.results-area[data-cols="2"] { max-width: 80rem;  }
+.results-area[data-cols="3"] { max-width: 100%;   padding-left: 2rem; padding-right: 2rem; }
+
+/* Cards are a single vertical list by default; JS sets data-cols to override */
 #results,
 #quran-results {
-  display: block;
+  display: grid;
+  grid-template-columns: repeat(var(--result-cols, 1), 1fr);
+  gap: 0;
 }
+
+/* gap between columns when multi-col */
+.results-area[data-cols="2"] #results,
+.results-area[data-cols="2"] #quran-results { gap: 0 2rem; }
+
+.results-area[data-cols="3"] #results,
+.results-area[data-cols="3"] #quran-results { gap: 0 1.5rem; }
 
 /* The section label */
 .quran-section-label {
@@ -1775,6 +1824,15 @@ button {
 
 .result-card:last-child {
   border-bottom: 0;
+}
+
+/* In multi-column layouts the bottom-border acts as a horizontal divider within
+   each column. Add a small top padding so adjacent columns don't look cramped. */
+.results-area[data-cols="2"] .result-card,
+.results-area[data-cols="3"] .result-card {
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid hsl(var(--gold) / 0.1);
+  border-radius: 0.375rem;
 }
 
 @keyframes card-in {
