@@ -410,7 +410,7 @@ test('search: has the search box, filters area, results area and card template',
   assert.equal(input.getAttribute('placeholder'), 'Search the Quran, Hadith, Tafsir, and more…');
   assert.equal(input.getAttribute('aria-label'), 'Search Islamic literature');
   assert.ok(doc.getElementById('clear-search').hasAttribute('hidden'));
-  assert.equal(doc.getElementById('filter-chips').getAttribute('aria-label'), 'Filter by tradition');
+  assert.equal(doc.getElementById('filter-chips').getAttribute('aria-label'), 'Filter by source');
   assert.ok(doc.getElementById('results'));
   assert.ok(doc.getElementById('no-results').hasAttribute('hidden'));
   assert.ok(doc.getElementById('loading-more').hasAttribute('hidden'));

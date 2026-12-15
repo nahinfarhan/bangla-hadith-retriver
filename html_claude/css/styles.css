@@ -703,11 +703,30 @@ button {
   color: hsl(var(--navy));
   background-color: hsl(var(--gold));
   transition: background-color 0.15s ease;
+  white-space: nowrap;
 }
 
 .search-button:hover {
   background-color: hsl(var(--gold-muted));
 }
+
+/* On narrow screens show only the icon, hide the "Search" text */
+.search-button .btn-icon   { display: none; }
+.search-button .btn-label  { display: inline; }
+
+@media (max-width: 479px) {
+  .search-button {
+    padding: 0.75rem;        /* square-ish touch target */
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-button .btn-icon  { display: block; }
+  .search-button .btn-label { display: none;  }
+}
+
+/* Compact variant (search page) */
 
 /* Fade-in animation.
  * site.js adds the "js" class to <html>, so items only start hidden when
@@ -1624,6 +1643,12 @@ button {
 
 .search-box--compact .search-button {
   padding: 0.75rem 1.25rem;
+}
+
+@media (max-width: 479px) {
+  .search-box--compact .search-button {
+    padding: 0.6rem;
+  }
 }
 
 .clear-button {
