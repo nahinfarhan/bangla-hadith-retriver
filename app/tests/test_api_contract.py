@@ -212,12 +212,15 @@ def test_healthz_200_when_ready(client):
 # ── Cache correctness ─────────────────────────────────────────────────────────
 
 def test_cache_returns_same_results(client):
-    """Two identical queries must return identical results."""
+    """Two identical queries must return identical results (excluding timing metadata)."""
     resp1 = client.get("/api/search?q=জুমার+দিন&limit=10")
     resp2 = client.get("/api/search?q=জুমার+দিন&limit=10")
     assert resp1.status_code == 200
     assert resp2.status_code == 200
-    assert resp1.json() == resp2.json()
+    # Strip the _debug timing block before comparing — timing values always differ.
+    def _strip_debug(d: dict) -> dict:
+        return {k: v for k, v in d.items() if k != "_debug"}
+    assert _strip_debug(resp1.json()) == _strip_debug(resp2.json())
 
 
 # ── Feedback endpoint ─────────────────────────────────────────────────────────

@@ -18,15 +18,19 @@ const filterChips    = document.getElementById('filter-chips');
 const chipScrollLeft = document.getElementById('chip-scroll-left');
 const chipScrollRight= document.getElementById('chip-scroll-right');
 const resultCount    = document.getElementById('result-count');
-const resultsList    = document.getElementById('results');
-const quranResults   = document.getElementById('quran-results');
+const resultsList        = document.getElementById('results');
+const quranLocalSection  = document.getElementById('quran-local-results');
+const quranMcpSection    = document.getElementById('quran-mcp-results-section');
+// Keep old reference alive so any legacy code paths don't break
+const quranResults       = quranLocalSection;
 const noResults      = document.getElementById('no-results');
 const noResultsQuery = document.getElementById('no-results-query');
 const resultsLoader  = document.getElementById('results-loader');
 const loadingMore    = document.getElementById('loading-more');
 const endOfResults   = document.getElementById('end-of-results');
-const cardTemplate        = document.getElementById('result-card-template');
-const quranCardTemplate   = document.getElementById('quran-card-template');
+const cardTemplate            = document.getElementById('result-card-template');
+const quranCardTemplate       = document.getElementById('quran-card-template');
+const quranMcpCardTemplate    = document.getElementById('quran-mcp-card-template');
 
 // ── Status overlay elements ───────────────────────────────────────────────────
 const searchStatus  = document.getElementById('search-status');
@@ -46,8 +50,10 @@ let _statusTimers = [];
 
 function showStatus() {
   resultsList.replaceChildren();
-  quranResults.replaceChildren();
-  quranResults.hidden = true;
+  quranLocalSection.replaceChildren();
+  quranLocalSection.hidden = true;
+  quranMcpSection.replaceChildren();
+  quranMcpSection.hidden = true;
   resultCount.textContent = '';
   noResults.hidden = true;
   endOfResults.hidden = true;
@@ -85,7 +91,8 @@ function hideStatus() {
 // whatever sources come back from the API (see buildDynamicChips).
 const BOOK_LABEL = {
   'all':              'সব',
-  'quran':            'আল-কুরআন',
+  'quran_local':      'কুরআন (Local)',
+  'quran_mcp':        'কুরআন (quran.ai)',
   'Sahih_Bukhari':    'সহীহ বুখারী',
   'Sahih_Muslim':     'সহীহ মুসলিম',
   'Jami_at_Tirmidhi': 'জামে আত-তিরমিযী',
@@ -97,7 +104,7 @@ const BOOK_LABEL = {
 
 // Canonical display order for chips (after "সব")
 const BOOK_ORDER = [
-  'quran',
+  'quran_local', 'quran_mcp',
   'Sahih_Bukhari', 'Sahih_Muslim', 'Jami_at_Tirmidhi',
   'Sunan_Abu_Dawud', 'Sunan_Ibn_Majah', 'Sunan_an_Nasai', 'Riyadus_Saliheen',
 ];
@@ -106,12 +113,25 @@ const BOOK_ORDER = [
 // can still work during intermediate renders.
 let activeBookValues = Object.keys(BOOK_LABEL);
 
+// ── Language detection ────────────────────────────────────────────────────────
+// Returns 'bn' if the query contains Bengali script, 'en' otherwise.
+// Bengali Unicode block: U+0980–U+09FF
+function detectLang(query) {
+  return /[\u0980-\u09FF]/.test(query) ? 'bn' : 'en';
+}
+
 // ── State ─────────────────────────────────────────────────────────────────────
 const _start      = readSearchAddress(window.location.search);
 let currentQuery  = _start.query;
 let currentBook   = _start.category;   // reuse the ?category= param for book key
-let resultPool    = [];   // raw results from last API call (up to 40)
-let quranPool     = [];   // quran_results from last API call (up to 8)
+let resultPool         = [];   // hadith results from last API call
+let quranLocalPool     = [];   // quran_results (local ChromaDB) from last API call
+let quranMcpPool       = [];   // quran_mcp page-1 results — shown immediately
+let quranMcpExtraPool  = [];   // remaining MCP pages — fetched in background, revealed on scroll
+let quranMcpExtraReady = false; // true once background fetch finished
+let quranMcpHasMore    = false; // true if page-1 response had a continuation token
+// Legacy alias
+let quranPool          = [];
 let lastFetched   = null; // query that produced resultPool
 let matches       = [];   // resultPool filtered by currentBook
 let pagesShown    = 1;
@@ -175,34 +195,29 @@ function makeChipBtn(value, label, count, isAll) {
 // Rebuild chip bar based on what actually came back from the API.
 // Only shows "সব" + sources that have ≥ 1 result.
 function buildDynamicChips() {
-  // Count per hadith book
   const counts = {};
   resultPool.forEach(function (r) {
     const k = extractBook(r);
     if (k) counts[k] = (counts[k] || 0) + 1;
   });
-  if (quranPool.length > 0) counts['quran'] = quranPool.length;
+  if (quranLocalPool.length > 0) counts['quran_local'] = quranLocalPool.length;
+  if (quranMcpPool.length   > 0) counts['quran_mcp']   = quranMcpPool.length;
 
   activeBookValues = ['all', ...BOOK_ORDER.filter(function (k) { return counts[k] > 0; })];
 
   filterChips.replaceChildren();
-
-  // Always show "সব" first
   filterChips.appendChild(makeChipBtn('all', BOOK_LABEL['all'], 0, true));
 
-  // Then only the sources that have results, in canonical order
   BOOK_ORDER.forEach(function (k) {
     if (!counts[k]) return;
     filterChips.appendChild(makeChipBtn(k, BOOK_LABEL[k] || k, counts[k], false));
   });
 
-  // If the currently-active filter was removed (no results), reset to 'all'
   if (currentBook !== 'all' && !activeBookValues.includes(currentBook)) {
     currentBook = 'all';
   }
 
   refreshChipState();
-  // Update arrow visibility after chips settle
   requestAnimationFrame(updateChipArrows);
 }
 
@@ -252,19 +267,89 @@ if (filterChips) {
 }
 
 // ── API fetch ─────────────────────────────────────────────────────────────────
+
+// Map a single quran_mcp result into the shape makeQuranCard expects.
+function mapMcpAyah(r) {
+  const byLang = {};
+  (r.translations || []).forEach(function (t) { byLang[t.lang] = t; });
+  const bn  = byLang['bn'];
+  const en  = byLang['en'];
+  // Pick attribution from whichever translation is available
+  const attr = (en || bn || {});
+
+  return {
+    verse_key:     r.ayah_key    || '',
+    surah_name_en: '',
+    surah_name_bn: '',
+    arabic:        r.arabic_text || '',
+    bangla:        bn ? bn.text  : '',   // Bengali translation (may be empty — MCP rarely has bn)
+    english:       en ? en.text  : '',   // English translation
+    attribution:   attr.author || attr.edition_name || '',
+    source:        'আল-কুরআন · ' + (r.ayah_key || ''),
+    category:      'quran',
+  };
+}
+
 async function fetchResults(query) {
-  if (!query.trim()) return { results: [], quran_results: [] };
+  const empty = { results: [], quran_local: [], quran_mcp: [], quran_mcp_continuation: null };
+  if (!query.trim()) return empty;
   try {
     const resp = await fetch('/api/search?' + new URLSearchParams({ q: query, limit: '200' }));
-    if (!resp.ok) return { results: [], quran_results: [] };
+    if (!resp.ok) return empty;
     const data = await resp.json();
+
+    // Local Quran pipeline (ChromaDB + local model)
+    const localAyahs = data.quran_results || [];
+
+    // MCP page-1 results
+    const mcpData = data.quran_mcp_results || {};
+    const mcpAyahs = (
+      mcpData.status === 'ok' && Array.isArray(mcpData.results)
+    ) ? mcpData.results.map(mapMcpAyah) : [];
+
+    // Continuation token for background fetch of remaining pages
+    const continuation = (mcpData.has_more && mcpData.continuation)
+      ? mcpData.continuation : null;
+
     return {
-      results:       data.results       || [],
-      quran_results: data.quran_results || [],
+      results:                data.results || [],
+      quran_local:            localAyahs,
+      quran_mcp:              mcpAyahs,
+      quran_mcp_continuation: continuation,
     };
   } catch (_) {
-    return { results: [], quran_results: [] };
+    return empty;
   }
+}
+
+// Fire-and-forget background fetch for remaining MCP pages.
+// Stores results in quranMcpExtraPool; they are revealed when user scrolls.
+function fetchMcpBackground(query, continuation) {
+  const capturedQuery = query;
+  fetch('/api/mcp-more?' + new URLSearchParams({ q: query, continuation }))
+    .then(function (resp) { return resp.ok ? resp.json() : null; })
+    .then(function (data) {
+      // Discard if the user changed query while this was in flight
+      if (capturedQuery !== lastFetched) return;
+      if (data && data.status === 'ok' && Array.isArray(data.results)) {
+        quranMcpExtraPool  = data.results.map(mapMcpAyah);
+        quranMcpExtraReady = true;
+
+        // Update the quran_mcp chip count in the filter bar immediately,
+        // without rebuilding every chip (avoids flicker + keeps active state).
+        const totalMcp = quranMcpPool.length + quranMcpExtraPool.length;
+        const chip = filterChips.querySelector('[data-category="quran_mcp"]');
+        if (chip) {
+          chip.textContent = BOOK_LABEL['quran_mcp'] + ' (' + totalMcp + ')';
+        }
+        // If the chip doesn't exist yet (edge case: 0 page-1 results),
+        // do a full rebuild so it appears.
+        if (!chip && totalMcp > 0) {
+          buildDynamicChips();
+        }
+      }
+    })
+    .catch(function () {});
 }
 
 // ── Main state machine ────────────────────────────────────────────────────────
@@ -281,64 +366,72 @@ async function fetchAndRender(query, book) {
     isFetching = true;
     if (query) showStatus();
     resultsList.replaceChildren();
-    quranResults.replaceChildren();
-    quranResults.hidden = true;
+    quranLocalSection.replaceChildren();
+    quranLocalSection.hidden = true;
+    quranMcpSection.replaceChildren();
+    quranMcpSection.hidden = true;
     resultCount.textContent = '';
     noResults.hidden = true;
     endOfResults.hidden = true;
+
+    // Reset MCP extra state for new query
+    quranMcpExtraPool  = [];
+    quranMcpExtraReady = false;
+    quranMcpHasMore    = false;
+
     try {
       const data = await fetchResults(query);
-      resultPool = data.results;
-      quranPool  = data.quran_results;
+      resultPool     = data.results;
+      quranLocalPool = data.quran_local;
+      quranMcpPool   = data.quran_mcp;
+      quranPool      = quranLocalPool;
+
+      // If page 1 has a continuation token, start background fetch immediately
+      if (data.quran_mcp_continuation && query) {
+        quranMcpHasMore = true;
+        fetchMcpBackground(query, data.quran_mcp_continuation);
+      }
     } finally {
       isFetching = false;
       hideStatus();
     }
     lastFetched = query;
-    // After a new fetch, rebuild chips to reflect actual sources
-    // (applyFilter calls buildDynamicChips, but we need it after pool update)
   }
   applyFilter();
 }
 
 function applyFilter() {
-  // Filter pool by selected book (or show all).
-  if (currentBook === 'quran') {
-    // Show only Quran results, hide hadith results
-    matches = [];
-    resultsList.replaceChildren();
-    renderQuranSection(quranPool, /*isolated*/ true);
-  } else {
-    // Hide the quran section from the hadith results list; it shows inline in 'all' mode
+  const showLocal = currentBook === 'all' || currentBook === 'quran_local';
+  const showMcp   = currentBook === 'all' || currentBook === 'quran_mcp';
+  const showHadith = currentBook === 'all' || (
+    currentBook !== 'quran_local' && currentBook !== 'quran_mcp'
+  );
+
+  // ── Quran local section ───────────────────────────────────────────────────
+  renderQuranSection(quranLocalSection, showLocal ? quranLocalPool : [], 'Local DB', 'local');
+
+  // ── Quran MCP section ─────────────────────────────────────────────────────
+  renderQuranSection(quranMcpSection, showMcp ? quranMcpPool : [], 'quran.ai MCP', 'mcp');
+
+  // ── Hadith results ────────────────────────────────────────────────────────
+  if (showHadith && currentBook !== 'quran_local' && currentBook !== 'quran_mcp') {
     if (currentBook === 'all' || !currentBook) {
       matches = resultPool.slice();
     } else {
-      matches = resultPool.filter(function (r) {
-        return extractBook(r) === currentBook;
-      });
+      matches = resultPool.filter(function (r) { return extractBook(r) === currentBook; });
     }
-    // Quran section is hidden when a specific hadith book is selected
-    if (currentBook === 'all' || !currentBook) {
-      renderQuranSection(quranPool, /*isolated*/ false);
-    } else {
-      quranResults.replaceChildren();
-      quranResults.hidden = true;
-    }
+  } else {
+    matches = [];
   }
 
   pagesShown = 1;
-  if (currentBook !== 'quran') {
-    resultsList.replaceChildren();
-    renderPage();
-  }
+  resultsList.replaceChildren();
+  if (matches.length > 0) renderPage();
 
   buildDynamicChips();
   renderCountLabel();
 
-  const totalVisible = (currentBook === 'quran')
-    ? quranPool.length
-    : matches.length + (currentBook === 'all' ? quranPool.length : 0);
-
+  const totalVisible = matches.length + (showLocal ? quranLocalPool.length : 0) + (showMcp ? quranMcpPool.length : 0);
   noResults.hidden = totalVisible > 0 || !currentQuery;
   noResultsQuery.textContent = '"' + currentQuery + '"';
   document.title = buildPageTitle(currentQuery);
@@ -355,69 +448,129 @@ function renderPage() {
   endOfResults.hidden = !(done && matches.length > 0);
 }
 
-// Render (or clear) the Quran results section.
-// isolated=true: quranResults is the only content shown (Quran filter selected).
-// isolated=false: quranResults appears above the hadith results (already true in DOM).
-function renderQuranSection(pool, isolated) {
-  quranResults.replaceChildren();
+// Render (or clear) a Quran results section.
+// container: DOM element to render into
+// pool:      array of ayah objects
+// label:     section heading text
+// pipeline:  'local' | 'mcp' — determines which card template and badge to use
+function renderQuranSection(container, pool, label, pipeline) {
+  container.replaceChildren();
   if (!pool || pool.length === 0) {
-    quranResults.hidden = true;
+    container.hidden = true;
     return;
   }
 
-  // Section label
-  const label = document.createElement('p');
-  label.className = 'quran-section-label';
-  label.textContent = 'আল-কুরআন';
-  quranResults.appendChild(label);
+  // Section label with pipeline badge + count
+  const header = document.createElement('p');
+  header.className = 'quran-section-label';
+  header.appendChild(document.createTextNode('আল-কুরআন  '));
+  const badge = document.createElement('span');
+  badge.className = 'pipeline-badge pipeline-badge--' + pipeline;
+  badge.textContent = label;
+  header.appendChild(badge);
+  const countSpan = document.createElement('span');
+  countSpan.className = 'quran-section-count';
+  countSpan.textContent = '  (' + pool.length + ' আয়াত)';
+  header.appendChild(countSpan);
+  container.appendChild(header);
 
   pool.forEach(function (ayah, idx) {
-    quranResults.appendChild(makeQuranCard(ayah, idx));
+    const card = pipeline === 'mcp'
+      ? makeQuranMcpCard(ayah, idx)
+      : makeQuranCard(ayah, idx);
+    container.appendChild(card);
   });
 
-  quranResults.hidden = false;
+  // For MCP section: attach a scroll sentinel that appends buffered extras
+  if (pipeline === 'mcp' && quranMcpHasMore) {
+    attachMcpScrollSentinel(container, countSpan);
+  }
+
+  container.hidden = false;
+}
+
+// Attach an IntersectionObserver sentinel at the bottom of the MCP section.
+// When the sentinel becomes visible AND the background fetch is done, append
+// the extra results and update the count label.
+function attachMcpScrollSentinel(container, countSpan) {
+  const sentinel = document.createElement('div');
+  sentinel.className = 'mcp-load-sentinel';
+  sentinel.setAttribute('aria-hidden', 'true');
+  container.appendChild(sentinel);
+
+  const observer = new IntersectionObserver(function (entries) {
+    if (!entries[0].isIntersecting) return;
+    if (!quranMcpExtraReady || quranMcpExtraPool.length === 0) return;
+
+    // Disconnect so we don't fire again
+    observer.disconnect();
+
+    // Remove sentinel
+    sentinel.remove();
+
+    // Append extra cards
+    const startIdx = quranMcpPool.length;
+    quranMcpExtraPool.forEach(function (ayah, i) {
+      container.appendChild(makeQuranMcpCard(ayah, startIdx + i));
+    });
+
+    // Merge pools and update count
+    quranMcpPool = quranMcpPool.concat(quranMcpExtraPool);
+    quranMcpExtraPool  = [];
+    quranMcpExtraReady = false;
+    quranMcpHasMore    = false;
+
+    if (countSpan) {
+      countSpan.textContent = '  (' + quranMcpPool.length + ' আয়াত)';
+    }
+    renderCountLabel();
+  }, { threshold: 0.1 });
+
+  observer.observe(sentinel);
 }
 
 function makeQuranCard(ayah, index) {
   if (!quranCardTemplate) return document.createElement('div');
   const card = quranCardTemplate.content.firstElementChild.cloneNode(true);
 
-  // Source line: "আল-কুরআন · সূরা আল-ফাতিহা (1:1)"
   card.querySelector('.quran-source').textContent = ayah.source || '';
 
-  // Arabic text — no translation, RTL
-  const arabicEl = card.querySelector('.quran-arabic');
-  arabicEl.textContent = ayah.arabic || '';
+  // Arabic — always shown
+  card.querySelector('.quran-arabic').textContent = ayah.arabic || '';
 
-  // Bangla translation
-  const banglaEl = card.querySelector('.quran-bangla');
-  if (currentQuery) {
-    highlight(banglaEl, ayah.bangla || '');
-  } else {
-    banglaEl.textContent = ayah.bangla || '';
-  }
+  const lang        = detectLang(currentQuery);
+  const isBengali   = lang === 'bn';
+  const banglaEl    = card.querySelector('.quran-bangla');
+  const englishEl   = card.querySelector('.quran-english');
+  const toggleBtn   = card.querySelector('.quran-english-toggle');
 
-  // English toggle
-  const englishEl  = card.querySelector('.quran-english');
-  const toggleBtn  = card.querySelector('.quran-english-toggle');
-  if (ayah.english) {
-    englishEl.textContent = ayah.english;
-    toggleBtn.addEventListener('click', function () {
-      const open = !englishEl.classList.contains('is-visible');
-      englishEl.classList.toggle('is-visible', open);
-      englishEl.hidden = !open;
-      toggleBtn.classList.toggle('is-open', open);
-      toggleBtn.setAttribute('aria-expanded', String(open));
-    });
-  } else {
+  if (isBengali) {
+    // Bengali query → show bangla as main body, hide english toggle
+    if (currentQuery) highlight(banglaEl, ayah.bangla || '');
+    else banglaEl.textContent = ayah.bangla || '';
     toggleBtn.hidden = true;
     englishEl.hidden = true;
+  } else {
+    // English query → show english as main body, hide bangla
+    banglaEl.hidden = true;
+    if (ayah.english) {
+      if (currentQuery) highlight(englishEl, ayah.english);
+      else englishEl.textContent = ayah.english;
+      englishEl.hidden = false;
+      englishEl.classList.add('is-visible');
+      toggleBtn.hidden = true;   // no toggle needed — English is already the main text
+    } else {
+      // Fallback: no English available, show bangla
+      banglaEl.hidden = false;
+      if (currentQuery) highlight(banglaEl, ayah.bangla || '');
+      else banglaEl.textContent = ayah.bangla || '';
+      toggleBtn.hidden = true;
+      englishEl.hidden = true;
+    }
   }
 
-  // Attribution
   card.querySelector('.quran-attribution').textContent = ayah.attribution || '';
 
-  // Verse reference in author slot
   const verseRef = card.querySelector('.quran-verse-ref');
   if (verseRef) {
     const bn = ayah.surah_name_bn || ayah.surah_name_en || '';
@@ -428,8 +581,45 @@ function makeQuranCard(ayah, index) {
   return card;
 }
 
-function makeCard(result, index) {
-  const card = cardTemplate.content.firstElementChild.cloneNode(true);
+// MCP Quran card — Arabic always shown; translation chosen by query language
+function makeQuranMcpCard(ayah, index) {
+  if (!quranMcpCardTemplate) return document.createElement('div');
+  const card = quranMcpCardTemplate.content.firstElementChild.cloneNode(true);
+
+  card.querySelector('.quran-source').textContent = ayah.source || '';
+
+  // Arabic — always shown
+  card.querySelector('.quran-arabic').textContent = ayah.arabic || '';
+
+  const lang      = detectLang(currentQuery);
+  const isBengali = lang === 'bn';
+  const mainEl    = card.querySelector('.quran-bangla');  // the main translation slot
+
+  if (isBengali) {
+    // Bengali query → prefer bangla; fallback to english if no bangla available
+    const text = ayah.bangla || ayah.english || '';
+    if (currentQuery) highlight(mainEl, text);
+    else mainEl.textContent = text;
+  } else {
+    // English query → prefer english; fallback to bangla
+    const text = ayah.english || ayah.bangla || '';
+    if (currentQuery) highlight(mainEl, text);
+    else mainEl.textContent = text;
+  }
+
+  card.querySelector('.quran-attribution').textContent = ayah.attribution || '';
+
+  const verseRef = card.querySelector('.quran-verse-ref');
+  if (verseRef) {
+    const bn = ayah.surah_name_bn || ayah.surah_name_en || '';
+    verseRef.textContent = bn ? bn + ' · ' + ayah.verse_key : ayah.verse_key;
+  }
+
+  card.style.animationDelay = (index % PAGE_SIZE) * 0.06 + 's';
+  return card;
+}
+
+function makeCard(result, index) {  const card = cardTemplate.content.firstElementChild.cloneNode(true);
 
   card.querySelector('.result-source').textContent = result.source;
   card.querySelector('.result-era').textContent    = result.era;
@@ -499,21 +689,27 @@ function renderCountLabel() {
   let text;
   const bookLabel = BOOK_LABEL[currentBook] || '';
 
-  if (currentBook === 'quran') {
-    const n = quranPool.length;
+  if (currentBook === 'quran_local') {
+    const n = quranLocalPool.length;
     text = currentQuery
-      ? n + ' আয়াত "' + currentQuery + '" এর জন্য'
-      : n + 'টি আয়াত দেখানো হচ্ছে';
+      ? n + ' আয়াত "' + currentQuery + '" — Local DB'
+      : n + 'টি আয়াত (Local DB)';
+  } else if (currentBook === 'quran_mcp') {
+    const n = quranMcpPool.length;
+    text = currentQuery
+      ? n + ' আয়াত "' + currentQuery + '" — quran.ai MCP'
+      : n + 'টি আয়াত (quran.ai MCP)';
+  } else if (currentBook === 'all') {
+    const total = matches.length + quranLocalPool.length + quranMcpPool.length;
+    text = currentQuery
+      ? total + ' ফলাফল "' + currentQuery + '" এর জন্য'
+      : total + 'টি ফলাফল দেখানো হচ্ছে';
   } else {
     const n = matches.length;
     const inBook = currentBook && currentBook !== 'all' ? ' — ' + bookLabel : '';
-    if (currentQuery) {
-      text = n + ' ফলাফল "' + currentQuery + '" এর জন্য' + inBook;
-    } else if (currentBook && currentBook !== 'all') {
-      text = bookLabel + ' — ' + n + 'টি হাদীস';
-    } else {
-      text = n + 'টি হাদীস দেখানো হচ্ছে';
-    }
+    text = currentQuery
+      ? n + ' ফলাফল "' + currentQuery + '" এর জন্য' + inBook
+      : bookLabel + ' — ' + n + 'টি হাদীস';
   }
 
   resultCount.textContent = text;

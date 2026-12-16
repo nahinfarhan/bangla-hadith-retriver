@@ -119,8 +119,11 @@
       <!-- e.g. "Showing 12 texts" or "2 results for "mercy"" -->
       <p id="result-count" class="result-count"></p>
 
-      <!-- Quran ayah cards — rendered by js/search.js; shown above hadith results in "all" mode -->
-      <div id="quran-results" hidden></div>
+      <!-- Quran ayah cards — LOCAL pipeline (ChromaDB + local model) -->
+      <div id="quran-local-results" hidden></div>
+
+      <!-- Quran ayah cards — MCP pipeline (quran.ai remote) -->
+      <div id="quran-mcp-results-section" hidden></div>
 
       <!-- Result cards are added here by js/search.js -->
       <div id="results"></div>
@@ -175,9 +178,9 @@
       </article>
   </template>
 
-  <!-- Template for a Quran ayah card — rendered by search.js from quran_results. -->
+  <!-- Template for a Quran ayah card — LOCAL pipeline (ChromaDB). -->
   <template id="quran-card-template">
-    <article class="result-card" data-quran="true">
+    <article class="result-card" data-quran="true" data-pipeline="local">
       <div class="result-meta">
         <svg class="icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <span class="result-source quran-source"></span>
@@ -196,6 +199,27 @@
       <p class="quran-attribution"></p>
       <div class="result-footer">
         <span class="result-category" data-category="quran">আল-কুরআন</span>
+        <span class="pipeline-badge pipeline-badge--local">Local DB</span>
+        <span class="result-author quran-verse-ref"></span>
+      </div>
+    </article>
+  </template>
+
+  <!-- Template for a Quran ayah card — MCP pipeline (quran.ai). -->
+  <template id="quran-mcp-card-template">
+    <article class="result-card" data-quran="true" data-pipeline="mcp">
+      <div class="result-meta">
+        <svg class="icon" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span class="result-source quran-source"></span>
+      </div>
+      <p class="quran-arabic" translate="no" dir="rtl" lang="ar"></p>
+      <!-- Main translation (English from MCP) -->
+      <p class="quran-bangla"></p>
+      <!-- Attribution -->
+      <p class="quran-attribution"></p>
+      <div class="result-footer">
+        <span class="result-category" data-category="quran">আল-কুরআন</span>
+        <span class="pipeline-badge pipeline-badge--mcp">quran.ai MCP</span>
         <span class="result-author quran-verse-ref"></span>
       </div>
     </article>

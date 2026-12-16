@@ -1755,15 +1755,7 @@ button {
   display: block;
 }
 
-/* The section label */
-.quran-section-label {
-  margin: 2rem 0 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: hsl(var(--gold));
-}
+/* The section label is defined in the pipeline comparison section below. */
 
 .result-count {
   margin-bottom: 1.5rem;
@@ -2152,6 +2144,54 @@ mark {
   font-size: 0.7rem;
   color: hsl(var(--text) / 0.3);
   margin-top: 0.5rem;
+}
+
+/* ── Pipeline comparison badges (Local DB vs quran.ai MCP) ─────────────── */
+.pipeline-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.pipeline-badge--local {
+  background: hsl(var(--sapphire) / 0.15);
+  border: 1px solid hsl(var(--sapphire) / 0.35);
+  color: hsl(var(--sapphire));
+}
+
+.pipeline-badge--mcp {
+  background: hsl(var(--gold) / 0.12);
+  border: 1px solid hsl(var(--gold) / 0.35);
+  color: hsl(var(--gold));
+}
+
+/* Section divider labels for Local vs MCP quran sections */
+.quran-section-label {
+  margin: 2rem 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--gold));
+}
+
+.quran-section-label .pipeline-badge {
+  font-size: 0.6rem;
+}
+
+/* MCP load-more sentinel (invisible div at bottom of MCP section) */
+.mcp-load-sentinel {
+  height: 1px;
+  width: 100%;
 }
 
 /* ── 12. "Page not found" page ───────────────────────────────────────────── */

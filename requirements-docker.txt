@@ -27,3 +27,9 @@ google-cloud-aiplatform==1.71.0
 
 # Error tracking — activated only when SENTRY_DSN env var is set
 sentry-sdk==2.19.2
+
+# MCP client — connects to external MCP servers (e.g. mcp.quran.ai)
+# Note: mcp 2.x pulls in sse-starlette; pin both to stay compatible with
+# fastapi 0.116.1 which requires starlette<0.48.0.
+mcp>=1.0
+sse-starlette>=1.6.5,<4.0.0

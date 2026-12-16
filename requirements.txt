@@ -12,3 +12,5 @@ rank-bm25
 numpy>=1.21
 google-cloud-aiplatform
 sentry-sdk
+mcp>=1.0
+sse-starlette>=1.6.5,<4.0.0
